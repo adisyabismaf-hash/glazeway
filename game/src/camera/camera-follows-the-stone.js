@@ -6,7 +6,7 @@ const MOST_ROLL = (4 * Math.PI) / 180;
 const FAR_AWAY = { behind: 15.5, height: 14.5, ahead: 7.5, lens: 40 };
 const CLOSE_IN = { behind: 11.5, height: 11.5, ahead: 5.0, lens: 34 };
 /** How quickly each thing catches up, per second. */
-const CATCH_UP = { place: 2.6, zoom: 0.55, roll: 1.6 };
+const CATCH_UP = { place: 4, zoom: 0.55, roll: 1.6 };
 /** The drone cuts to a stone farther off than this, in feet: the next delivery, or another match. */
 const TOO_FAR_TO_FLY = 12;
 

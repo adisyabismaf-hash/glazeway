@@ -1,4 +1,7 @@
 // Everything a match remembers between frames, and the colours the two teams wear.
+import { createGlazeGrid } from '../sweep/glaze-grid-half-foot.js';
+import { MID_NOTCH } from '../delivery/weight-names.js';
+
 export const ENDS_IN_A_MATCH = 8;
 export const STONES_EACH = 8;
 
@@ -20,5 +23,11 @@ export function startNewMatch(rinkIndex) {
     /** Stones lying on the ice or sliding: { team, x, y, vx, vy, turn, angle, live }, x and y in feet as in ice/sheet-measurements.js. */
     stones: [],
     sweeping: false,
+    /** broom is feet across the tee line. */
+    aim: { broom: 0, turn: 1, notch: MID_NOTCH },
+    glaze: createGlazeGrid(),
+    /** How the ice lay before the last throw, and what that throw did wrong. */
+    before: [],
+    notice: null,
   };
 }

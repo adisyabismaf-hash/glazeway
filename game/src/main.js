@@ -1,5 +1,7 @@
 // Puts the game together: the rink from the ice up in 3D, the HUD and the screens over it, and the loop that runs them.
 // The import order is deliberate: it is the order in which a reader of the source meets the game.
+import { markTheLine } from './delivery/aim-and-choose-the-turn.js';
+import { drawTheDelivery } from './delivery/weight-meter.js';
 import { layTheSheet } from './ice/sheet-drawn-from-above.js';
 import { setOutTheStones } from './stones/stones-from-both-teams.js';
 import { layTheBrushTrail } from './sweep/brush-trail-lays-a-glaze-lane.js';
@@ -32,10 +34,10 @@ import { createPainter } from './picture/painter-and-quality-tiers.js';
 import { openWebGL2 } from './picture/webgl2-check.js';
 
 const fromTheIceUp = [
-  layTheSheet, layTheBrushTrail, setOutTheStones, sendInTheSweepers, showTheSweepScrub, placeTheRivalBroom,
+  layTheSheet, markTheLine, layTheBrushTrail, setOutTheStones, sendInTheSweepers, showTheSweepScrub, placeTheRivalBroom,
   hangTheLanterns, lightTheBraziers, gatherTheCrowd, heapTheSnow, plantTheFirs, lightTheRink,
 ];
-const hudPanels = [drawScoreboard, drawStonesLeft, drawRivalReadsYou, drawSweepPrompt, drawKeyHints];
+const hudPanels = [drawScoreboard, drawStonesLeft, drawRivalReadsYou, drawTheDelivery, drawSweepPrompt, drawKeyHints];
 
 async function openTheGame(context) {
   await loadTheLettering();

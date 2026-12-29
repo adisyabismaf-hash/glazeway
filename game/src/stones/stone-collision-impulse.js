@@ -1,3 +1,37 @@
-// What two stones do to each other when they meet.
-// STUB (section 2): does nothing yet.
-export function collideStones() {}
+// Two stones meet: momentum passes along the line between their middles.
+import { STONE } from '../ice/sheet-measurements.js';
+
+const BOUNCE = 0.86;
+const TOUCHING = 2 * STONE.radius;
+/** One step can push through this many stones lying in a row. */
+const PASSES = 5;
+
+function meet(a, b, onTock) {
+  const [x, y] = [b.x - a.x, b.y - a.y];
+  const [vx, vy] = [b.vx - a.vx, b.vy - a.vy];
+  const closing = x * vx + y * vy;
+  const inside = x * x + y * y - TOUCHING ** 2;
+  if (inside >= 0 || closing >= 0) return;
+  /** Back to the instant they touched, so the angle is exact, and forward again. */
+  const square = vx * vx + vy * vy;
+  const ago = (closing + Math.sqrt(closing * closing - square * inside)) / square;
+  const nx = (x - vx * ago) / TOUCHING;
+  const ny = (y - vy * ago) / TOUCHING;
+  const hit = -(vx * nx + vy * ny);
+  const push = (hit * (1 + BOUNCE)) / 2;
+  for (const [stone, way] of [[a, -push], [b, push]]) {
+    stone.vx += way * nx;
+    stone.vy += way * ny;
+    stone.x += way * nx * ago;
+    stone.y += way * ny * ago;
+    stone.touched = true;
+  }
+  onTock?.({ x: a.x + nx * STONE.radius, y: a.y + ny * STONE.radius, speed: hit });
+}
+
+/** onTock({ x, y, speed }) hears every touch, for the sound and the frost. */
+export function collideStones(stones, onTock) {
+  for (let pass = 0; pass < PASSES; pass++) {
+    stones.forEach((a, i) => { for (const b of stones.slice(i + 1)) if (Math.abs(b.x - a.x) < TOUCHING) meet(a, b, onTock); });
+  }
+}

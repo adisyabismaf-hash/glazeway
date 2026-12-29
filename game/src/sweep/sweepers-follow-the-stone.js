@@ -1,4 +1,4 @@
-// Two sweepers keep pace just ahead of the stone, one on each side of its path, and scrub while the brushes are down.
+// Two sweepers keep pace just ahead of the stone, one on each side of its path, and step off when it touches another stone.
 import { dressACurler } from '../world/players-seen-from-above.js';
 
 /** How far ahead of the stone each brush works, and which side of the path its sweeper walks on. */
@@ -22,7 +22,7 @@ export function sendInTheSweepers({ scene }) {
       clock += seconds;
       press += ((match.sweeping ? 1 : 0.35) - press) * (1 - Math.exp(-9 * seconds));
       for (const { team, sweepers } of pairs) {
-        const onTheIce = live?.team === team;
+        const onTheIce = live?.team === team && !live.touched;
         for (const { curler, inFront, side } of sweepers) {
           curler.figure.visible = onTheIce;
           if (!onTheIce) continue;

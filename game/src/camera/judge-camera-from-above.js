@@ -5,6 +5,8 @@ import { OrthographicCamera } from 'three';
 export const FEET_ACROSS = 34;
 export const STAGE_UNITS_PER_FOOT = 1280 / FEET_ACROSS;
 const MIDDLE_OF_THE_PICTURE = -8.0;
+/** While a stone is still far away the camera runs with it, this many feet ahead. */
+const AHEAD = 9;
 const HEIGHT = 48;
 
 export function createJudgeCamera() {
@@ -16,7 +18,9 @@ export function createJudgeCamera() {
     camera,
     focus,
     enter() {},
-    update(game, seconds, stage) {
+    update({ match }, seconds, stage) {
+      const live = match.stones.find((stone) => stone.live);
+      focus.x = Math.min(MIDDLE_OF_THE_PICTURE, (live?.x ?? 0) + AHEAD);
       const halfWide = stage.width / STAGE_UNITS_PER_FOOT / 2;
       const halfHigh = stage.height / STAGE_UNITS_PER_FOOT / 2;
       Object.assign(camera, { left: -halfWide, right: halfWide, top: halfHigh, bottom: -halfHigh });

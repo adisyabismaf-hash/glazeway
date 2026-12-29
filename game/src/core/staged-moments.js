@@ -1,6 +1,6 @@
 // Sets up moments of a match on purpose, drawn by the game's own code: for screenshots and for checks.
 // Open the game with ?moment=house-of-sixteen to go straight to one. The shots of section 6 are added to this list.
-import { LINES } from '../ice/sheet-measurements.js';
+import { stoneInHand } from '../delivery/release-from-the-hack.js';
 
 const stone = (team, x, y, angle, more = {}) => ({ team, x, y, angle, vx: 0, vy: 0, turn: 1, ...more });
 
@@ -19,14 +19,15 @@ function houseOfSixteen(match) {
     stone('gold', -3.9, -2.15, 0.2), stone('red', 3.05, -3.25, 2.7), stone('gold', 4.55, 0.35, 1.6), stone('red', -8.1, -1.05, -0.4),
     stone('gold', -10.9, 1.75, 0.9), stone('red', 1.15, 4.85, -1.3),
     stone('red', 7.55, -6.7, 0), stone('red', 7.55, -5.55, 0), stone('gold', 7.55, 6.7, 0), stone('gold', 7.55, 5.55, 0), stone('gold', 7.55, 4.4, 0),
-    stone('red', -17.4, 0.75, 0.6, { live: true, vx: 4.2, vy: -0.25 }),
+    stone('red', -17.4, 0.75, 0.6, { live: true, vx: 3.1, vy: -0.25 }),
   ];
 }
 
-/** The same end, with the live stone sliding from the hog line into the house over and over, for the camera to follow. */
+/** The same end, with the live stone let go at the far end, for the camera to follow. */
 function longGlide(match) {
   houseOfSixteen(match);
-  match.preview = { seconds: 0, lasts: 14 };
+  match.stones.pop();
+  match.stones.push({ ...stoneInHand({ ...match, aim: { broom: -2.6, turn: 1, notch: 4 } }), team: 'red' });
 }
 
 const MOMENTS = { 'house-of-sixteen': houseOfSixteen, 'long-glide': longGlide };
@@ -36,23 +37,4 @@ export function stageAMoment(name, match) {
   MOMENTS[name](match);
   match.moment = name;
   return match;
-}
-
-/**
- * Moves the live stone along a set path, only so that the camera and the sweepers have something to follow.
- * STUB (section 2): goes away when stones slide by themselves.
- */
-export function glideThePreview(match, seconds) {
-  const live = match.stones.find((one) => one.live);
-  if (!match.preview || !live) return;
-  match.preview.seconds = (match.preview.seconds + seconds) % match.preview.lasts;
-  const gone = Math.min(1, match.preview.seconds / (match.preview.lasts - 2.5));
-  const slide = 1 - (1 - gone) ** 2;
-  const x = LINES.hog - 14 + slide * 33.2;
-  const y = 2.6 - 3.0 * slide ** 3;
-  live.vx = (x - live.x) / seconds;
-  live.vy = (y - live.y) / seconds;
-  if (Math.abs(live.vx) > 40) Object.assign(live, { vx: 0, vy: 0 });
-  live.angle += seconds * 0.55 * (1 - gone);
-  Object.assign(live, { x, y });
 }

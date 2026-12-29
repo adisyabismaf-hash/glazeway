@@ -1,5 +1,6 @@
 // Plays the game in Chrome at real speed:  node dev/play-the-game.mjs <part> [folder for pictures]
 // Parts:
+//   ice      the ice and the stones alone, in Node, with no browser
 //   keys     real keys and clicks through every screen, and every source file loads
 //   random   45 seconds of random keys and clicks
 //   panels   no panel over another or off the edge, at 1280x800 and at 384x240
@@ -8,6 +9,12 @@
 //   cost     what a frame really costs in each tier; run this one alone, the others can run at the same time
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { releaseFromTheHack, stoneInHand } from '../game/src/delivery/release-from-the-hack.js';
+import { WEIGHTS } from '../game/src/delivery/weight-names.js';
+import { distanceToButton, isInTheHouse, LINES } from '../game/src/ice/sheet-measurements.js';
+import { startNewMatch } from '../game/src/match/match-state.js';
+import { predictPath } from '../game/src/stones/predicted-path.js';
+import { isSliding, stepTheIce } from '../game/src/stones/step-the-ice.js';
 import { wait, withGame } from './chrome.mjs';
 
 const RANDOM_SECONDS = 45;
@@ -53,6 +60,16 @@ async function playWithRealKeys(tab) {
     say(await tab.running('game.view') === view, `C changes the camera to ${view}`);
   }
 
+  for (const [code, what, wanted] of [['ArrowUp', 'aim.notch', 5], ['ArrowDown', 'aim.notch', 4], ['KeyT', 'aim.turn', -1], ['KeyT', 'aim.turn', 1]]) {
+    await tab.tap(code);
+    say(await tab.running(`game.match.${what}`) === wanted, `${code} sets ${what} to ${wanted}`);
+  }
+  await tab.tap('ArrowLeft', 700);
+  const broom = await tab.running('game.match.aim.broom');
+  say(broom < -1.5 && broom > -3.2, `holding LEFT for 0.7 s moves the broom to ${broom.toFixed(2)} ft`);
+  await tab.tap('Enter');
+  say(await tab.running('game.match.stones.length') === 1 && await tab.running('game.match.stonesLeft.red') === 7, 'ENTER throws the first red stone');
+
   const hudPicture = () => tab.evaluate(`document.getElementById('hud').toDataURL()`);
   const before = await hudPicture();
   await tab.keyDown('Space');
@@ -65,6 +82,13 @@ async function playWithRealKeys(tab) {
   say(before !== during && sweeping, 'holding SPACE sweeps and lights the prompt');
   say(before === after && !await tab.running('game.match.sweeping'), 'letting SPACE go changes both back');
 
+  const start = Date.now();
+  while (await tab.running('game.match.stones.some((stone) => stone.live)') && Date.now() - start < 20000) await wait(100);
+  const [thrown] = await tab.running('game.match.stones');
+  say(thrown && Math.hypot(thrown.x, thrown.y) < 6.4, `the draw comes to rest in the house, x ${thrown?.x.toFixed(2)} y ${thrown?.y.toFixed(2)}, ${((Date.now() - start) / 1000).toFixed(1)} s later`);
+  await tab.tap('Enter');
+  say(await tab.running('game.match.stones[1].team') === 'gold', 'the next stone thrown is gold');
+
   const times = await frameTimes(tab, 240);
   say(at(times, 0.5) < 20, `${(1000 / at(times, 0.5)).toFixed(0)} frames a second at the display's own limit`);
   const broken = await tab.evaluate(`Promise.all(${JSON.stringify(modules)}.map((path) => import(path).then(() => null, (error) => path + ': ' + error.message))).then((all) => all.filter(Boolean))`);
@@ -72,7 +96,7 @@ async function playWithRealKeys(tab) {
 }
 
 async function playWithRandomKeys(tab) {
-  const codes = ['Space', 'Enter', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyC', 'KeyH', 'KeyP', 'KeyQ', 'KeyZ'];
+  const codes = ['Space', 'Enter', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyC', 'KeyH', 'KeyP', 'KeyQ', 'KeyT', 'Enter'];
   const seen = new Set();
   const down = new Set();
   let events = 0;
@@ -111,6 +135,13 @@ async function checkPanels({ width, height, lane }) {
       for (const code of codes) await tab.tap(code);
       await check(name, name);
     }
+    for (const thrown of [false, true]) {
+      await tab.startAgain('?moment=house-of-sixteen');
+      if (!thrown) await tab.evaluate(`import('/src/main.js').then(({ running: { game } }) => { game.match.stones.pop(); })`);
+      await tab.evaluate(`import('/src/main.js').then(({ running: { game } }) => { game.match.notice = 'FREE GUARD: STONES PUT BACK'; })`);
+      await wait(200);
+      await check(`notice-while-${thrown ? 'sliding' : 'aiming'}`, 'match');
+    }
     for (const view of ['judge', 'drone']) {
       await tab.startAgain(`?moment=house-of-sixteen&view=${view}`);
       await tab.keyDown('Space');
@@ -129,8 +160,9 @@ async function watchTheDrone(tab) {
     const look = (now) => {
       const { camera, roll } = rink.cameras.drone;
       const stone = game.match.stones.find((one) => one.live);
+      if (!stone) return done(seen);
       seen.push({ x: camera.position.x, y: camera.position.y, lens: camera.fov, roll, stone: stone.x, gap: now - start });
-      now - start < 13000 ? requestAnimationFrame(look) : done(seen);
+      requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
   }))`);
@@ -169,6 +201,121 @@ async function measureTheCost() {
   });
 }
 
+const NOTCH = Object.fromEntries(WEIGHTS.map(({ name }, i) => [name, i * 3 + 1]));
+const lying = (team, x, y) => ({ team, x, y, vx: 0, vy: 0, turn: 1, angle: 0 });
+
+/** Throws one stone and lets the ice run until nothing moves. Returns the stone, the touches and the seconds it took. */
+function throwOn(match, weight, broom, turn) {
+  Object.assign(match.aim, { notch: NOTCH[weight], broom, turn });
+  releaseFromTheHack(match);
+  const stone = match.stones.at(-1);
+  const touches = [];
+  let seconds = 0;
+  for (; isSliding(match) && seconds < 60; seconds += 1 / 120) stepTheIce(match, 1 / 120, (touch) => touches.push(touch));
+  return { stone, touches, seconds, stays: match.stones.includes(stone) };
+}
+
+/** The broom that brings a stone of this weight and turn over a spot, with nothing in the way. */
+function broomFor(match, weight, turn, x, y) {
+  let [low, high] = [-7, 7];
+  for (let tries = 0; tries < 30; tries++) {
+    const broom = (low + high) / 2;
+    const path = predictPath(match, stoneInHand({ ...match, aim: { notch: NOTCH[weight], broom, turn } }));
+    const near = path.reduce((best, spot) => (Math.abs(spot.x - x) < Math.abs(best.x - x) ? spot : best));
+    if (near.y < y) low = broom; else high = broom;
+  }
+  return (low + high) / 2;
+}
+
+function runTheIce() {
+  for (let rinkIndex = 0; rinkIndex < 6; rinkIndex++) {
+    const ends = [1, -1].map((turn) => throwOn(startNewMatch(rinkIndex), 'DRAW', 0, turn));
+    const [right, left] = ends.map(({ stone }) => stone);
+    say(ends.every(({ stone, stays }) => stays && isInTheHouse(stone)), `sheet ${rinkIndex + 1}: a mid-weight draw stops in the house, ${ends.map(({ stone }) => `x ${stone.x.toFixed(2)} y ${stone.y.toFixed(2)}`).join(' and ')}, after ${ends[0].seconds.toFixed(1)} s`);
+    say(right.y > 1.5 && left.y < -1.5 && Math.abs(right.y + left.y) < 1e-6, `sheet ${rinkIndex + 1}: in-turn curls ${right.y.toFixed(2)} ft, out-turn ${left.y.toFixed(2)} ft`);
+  }
+  for (const turn of [1, -1]) {
+    const match = startNewMatch(0);
+    const { stone } = throwOn(match, 'DRAW', broomFor(match, 'DRAW', turn, 0, 0), turn);
+    say(distanceToButton(stone) < 0.5, `a draw with ${turn} turn and the right broom stops ${distanceToButton(stone).toFixed(2)} ft from the button`);
+  }
+  {
+    const match = startNewMatch(0);
+    const path = predictPath(match, stoneInHand(match));
+    const { stone } = throwOn(match, 'DRAW', 0, 1);
+    const late = path.at(-1).y - path.at(-24).y;
+    say(late > path.at(-1).y * 0.4, `it bends as it slows: ${late.toFixed(2)} of ${path.at(-1).y.toFixed(2)} ft in the last 23 ft`);
+    say(Math.hypot(stone.x - path.at(-1).x, stone.y - path.at(-1).y) < 0.01, 'and stops at the end of its predicted path');
+  }
+  {
+    const match = startNewMatch(0);
+    const { stone, stays } = throwOn(match, 'GUARD', 0, 1);
+    say(stays && stone.x > LINES.hog && !isInTheHouse(stone) && stone.x < -6, `guard weight stops in front of the house, x ${stone.x.toFixed(2)}`);
+  }
+  for (const weight of ['TAKE-OUT', 'PEEL']) {
+    for (const turn of [1, -1]) {
+      const match = startNewMatch(0);
+      const target = lying('gold', 0.8, 1.2);
+      match.stones.push(target);
+      const { stone, touches, stays } = throwOn(match, weight, broomFor(match, weight, turn, 0, 1.2), turn);
+      say(!match.stones.includes(target) && touches.length > 0, `${weight} with ${turn} turn removes a stone in the house, tock at ${touches[0]?.speed.toFixed(1)} ft/s; the shooter ${stays ? `stays at x ${stone.x.toFixed(1)}` : 'goes too'}`);
+      if (weight === 'TAKE-OUT') say(stays, 'and stays in play itself');
+    }
+  }
+  {
+    const match = startNewMatch(0);
+    throwOn(match, 'PEEL', 0, 1);
+    say(match.stones.length === 0 && match.notice === 'THROUGH THE HOUSE', `a peel that hits nothing: ${match.notice}`);
+    match.stones.push(lying('red', 0, 6.5));
+    match.stones.at(-1).vy = 2;
+    while (isSliding(match)) stepTheIce(match, 1 / 120);
+    say(match.stones.length === 0, 'a stone that reaches the side board is out of play');
+    match.stones.push({ ...lying('red', -40, 0), vx: 2.5, live: true });
+    while (isSliding(match)) stepTheIce(match, 1 / 120);
+    say(match.stones.length === 0 && match.notice === 'SHORT OF THE HOG LINE', `a stone too light: ${match.notice}`);
+  }
+  for (const number of [2, 3, 4, 5, 6]) {
+    const match = startNewMatch(0);
+    for (let i = 1; i < number; i++) match.stonesLeft[i % 2 ? 'red' : 'gold']--;
+    const [mine, theirs] = number % 2 ? ['red', 'gold'] : ['gold', 'red'];
+    const guard = lying(theirs, -12, 0.3);
+    const other = lying(mine, 3, -3);
+    match.stones.push(guard, other);
+    const { touches, stays } = throwOn(match, 'PEEL', broomFor(match, 'PEEL', 1, -12.8, 0.3), 1);
+    const back = match.stones.includes(guard) && guard.x === -12 && guard.y === 0.3 && !isSliding(match);
+    say(touches.length > 0 && (number < 5 ? back && !stays && match.stones.length === 2 : !match.stones.includes(guard)), `stone ${number} on a rival guard: ${back ? 'the guard is put back and the thrown stone comes off' : 'the guard is gone'}`);
+  }
+  {
+    const match = startNewMatch(0);
+    match.stonesLeft.red--;
+    const inHouse = lying('red', 0, 0);
+    match.stones.push(inHouse);
+    throwOn(match, 'PEEL', broomFor(match, 'PEEL', 1, -0.9, 0), 1);
+    say(!match.stones.includes(inHouse), 'stone 2 may remove a stone that lies in the house');
+  }
+  {
+    const match = { stones: [{ ...lying('red', -3, 0.4), vx: 5 }, lying('gold', 0, 0), lying('gold', 1.2, -0.5)] };
+    const sum = (key) => match.stones.reduce((all, stone) => all + stone[key], 0);
+    const energy = () => match.stones.reduce((all, { vx, vy }) => all + vx * vx + vy * vy, 0);
+    Object.assign(match, { ...startNewMatch(0), stones: match.stones });
+    match.glaze.friction.fill(0);
+    match.glaze.curl.fill(0);
+    let touches = 0;
+    for (let i = 0; i < 60; i++) stepTheIce(match, 1 / 120, () => touches++);
+    say(touches >= 2 && Math.abs(sum('vx') - 5) < 1e-9 && Math.abs(sum('vy')) < 1e-9 && energy() < 25, `${touches} touches on ice without friction: momentum ${sum('vx').toFixed(6)} of 5, energy ${energy().toFixed(1)} of 25`);
+  }
+  {
+    const plain = startNewMatch(0);
+    const glazed = startNewMatch(0);
+    for (let x = -60; x < 16; x += 0.5) for (let y = -7.25; y < 7.5; y += 0.5) { glazed.glaze.friction[glazed.glaze.cellAt(x, y)] = 0.8; glazed.glaze.curl[glazed.glaze.cellAt(x, y)] = 0.7; }
+    const spin = (match) => predictPath(match, stoneInHand({ ...match, aim: { broom: 0, turn: 1, notch: NOTCH.GUARD } })).at(-1);
+    const [a, b] = [spin(plain), spin(glazed)];
+    const bendAt = (match, x) => predictPath(match, stoneInHand({ ...match, aim: { broom: 0, turn: 1, notch: NOTCH.DRAW } })).find((spot) => spot.x > x).y;
+    say(b.x > a.x + 5, `glaze cells read: with friction x0.80 a guard runs ${(b.x - a.x).toFixed(1)} ft farther`);
+    say(bendAt(glazed, -3) < bendAt(plain, -3) - 0.4, `and with curl x0.70 it is ${(bendAt(plain, -3) - bendAt(glazed, -3)).toFixed(2)} ft straighter at the front of the house`);
+  }
+}
+
 async function playOneWindow(lane, play, asked) {
   await withGame({ width: 1280, height: 800, lane, asked }, async (tab) => {
     await play(tab);
@@ -177,6 +324,7 @@ async function playOneWindow(lane, play, asked) {
 }
 
 const PARTS = {
+  ice: runTheIce,
   keys: () => playOneWindow(0, playWithRealKeys),
   random: () => playOneWindow(1, playWithRandomKeys),
   panels: () => Promise.all([
