@@ -28,6 +28,6 @@ export function startNewMatch(rinkIndex) {
     glaze: createGlazeGrid(),
     /** How the ice lay before the last throw, and what that throw did wrong. */
     before: [],
-    notice: null,
+    notice: 'FRESH PEBBLE: NO LANES YET',
   };
 }

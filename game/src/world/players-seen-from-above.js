@@ -5,6 +5,8 @@ import { startSewing } from '../picture/low-poly-tailor.js';
 import { JACKET, printTheJacket, TROUSERS } from './printed-jackets-and-coats.js';
 
 const BONES = { upperArm: 1.08, foreArm: 1.10, thigh: 1.30, shin: 1.38, broom: 4.0 };
+/** Half the length of a stroke, in feet. */
+const STROKE = 0.5;
 const BOOTS = '#26262b';
 const GLOVES = '#23262f';
 const SKIN = '#dba27c';
@@ -151,10 +153,10 @@ export function dressACurler(team, place, hand = 1) {
   return {
     figure: curler,
     /** Where the head of the broom rests, seen from the curler's own feet. */
-    reach: { ahead: 2.95, side: 0.95 * hand },
+    reach: { ahead: 2.95, side: 0.95 * hand, stroke: STROKE },
     /** scrub runs from -1 to 1 along the stroke, press from 0 (broom lifted) to 1 (weight on it), stride from -1 to 1. */
     sweep({ scrub = 0, press = 1, stride = 0 }) {
-      const pad = onSide(2.95 + 0.30 * scrub, 0.02 + 0.22 * (1 - press), 0.95 - 0.08 * scrub);
+      const pad = onSide(2.95 + STROKE * scrub, 0.02 + 0.22 * (1 - press), 0.95 - 0.08 * scrub);
       const grip = onSide(0.72, 3.30, 0.30);
       const up = grip.clone().sub(pad).normalize();
       layLimb(shaft, pad, pad.clone().addScaledVector(up, 1), ahead);

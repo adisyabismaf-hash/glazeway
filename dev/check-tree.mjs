@@ -10,6 +10,8 @@ const FEWEST = 90;
 const MOST = 110;
 const MEBIBYTE = 1024 * 1024;
 const JUDGE_READS = 160 * 1024;
+/** Only scenery and the finish of the picture may lie past that, where the judge gets their number and not their text. */
+const MAY_BE_CUT = /^src\/(world|picture)\/(?!twelve-rinks)/;
 /** sha256 of starter/vendor/makefun-game.ts in the kit of best-curling-game-20261228-2125. */
 const KIT_LIBRARY = process.argv[2] ?? readFileSync(join(import.meta.dirname, '../../kit/best-curling-game-20261228-2125-kit/kit.json'), 'utf8')
   .match(/"path": "starter\/vendor\/makefun-game\.ts",\s*"sha256": "([0-9a-f]{64})"/)[1];
@@ -32,28 +34,34 @@ const bytesOf = (paths) => paths.reduce((sum, path) => sum + read(path).length, 
 const textBytes = bytesOf(own.filter((path) => /\.(html|js|css|json)$/.test(path)));
 const words = (path) => read(path).toString();
 
-/** Every file that a source file imports, or the import map names, must be there. */
-const missing = sources.flatMap((path) => [...words(path).matchAll(/from '(\.[^']+)'/g)]
+/** Every file that a source file imports must be there. */
+const missing = sources.flatMap((path) => [...words(path).matchAll(/(?:from|import) '(\.[^']+)'/g)]
   .map(([, asked]) => join(path, '..', asked).replaceAll('\\', '/'))
   .filter((asked) => !game.includes(asked))
   .map((asked) => `${path} asks for ${asked}`));
 
-/** What the judge gets is the source plus a heading and a fence for each file, so it is measured on a real dossier with a blank picture. */
-function dossierBytes() {
+/** What the judge gets is the source plus a heading and a fence for each file, so it is read from real dossiers with a blank picture. */
+function dossierTexts(...caps) {
   const folder = mkdtempSync(join(tmpdir(), 'glazeway-dossier-'));
   try {
     cpSync(join(repository, 'game'), join(folder, 'game'), { recursive: true });
     mkdirSync(join(folder, 'screenshots'));
     writeFileSync(join(folder, 'screenshots', 'blank.png'), Buffer.from('89504e470d0a1a0a', 'hex'));
-    return Buffer.byteLength(JSON.parse(new TextDecoder().decode(buildDossier(folder, { text_max_bytes: 4 * MEBIBYTE }))).text);
+    return caps.map((most) => JSON.parse(new TextDecoder().decode(buildDossier(folder, { text_max_bytes: most }))).text);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
-const judged = dossierBytes();
+const [everything, judged] = dossierTexts(4 * MEBIBYTE, JUDGE_READS);
+const headings = (text) => [...text.matchAll(/^### game\/(\S+) \(\d+ lines?, (\d+) bytes\)$/gm)].map(([, path, bytes]) => ({ path, bytes: +bytes }));
+const inOrder = headings(everything);
+const isCutShort = / of this file's \d+ lines not shown\.\]/.test(judged);
+const readWhole = headings(judged).length - (isCutShort ? 1 : 0);
+const past = inOrder.slice(readWhole);
+const kilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
 
 const checks = [
-  [judged <= JUDGE_READS, `the judge reads every file: ${judged} of ${JUDGE_READS} bytes of dossier text`],
+  [past.every(({ path }) => MAY_BE_CUT.test(path)), `the judge reads every file that is not scenery: ${readWhole} of ${inOrder.length} files whole${past.filter(({ path }) => !MAY_BE_CUT.test(path)).map(({ path }) => `; ${path} is past the cap`).join('')}`],
   [game.length >= FEWEST && game.length <= MOST, `${game.length} files in game/ (${FEWEST} to ${MOST})`],
   [files.length <= MOST, `${files.length} files in the whole repository (at most ${MOST})`],
   [sha256('vendor/makefun-game.ts') === KIT_LIBRARY, 'vendor/makefun-game.ts is the kit\'s copy, unchanged'],
@@ -62,8 +70,13 @@ const checks = [
   [bytesOf(game) < 48 * MEBIBYTE && Math.max(...game.map((path) => read(path).length)) < 25 * MEBIBYTE, `game/ weighs ${(bytesOf(game) / MEBIBYTE).toFixed(2)} MiB (at most 48, and 25 a file)`],
   [sources.every((path) => !/["'`](https?:)?\/\/[a-z]/i.test(words(path))), 'no source file names an address on the network'],
   [sources.every((path) => /^[a-z0-9-]+\.js$/.test(path.split('/').at(-1))), 'every source file is named in plain words'],
+  [files.every((path) => !/double.?curl/i.test(`${path} ${/\.(woff2|png|jpg)$/.test(path) ? '' : words(path)}`)), 'no file carries the name of another curling game'],
   [missing.length === 0, `every import leads to a file in game/ ${missing.join('; ')}`],
 ];
 for (const [good, sentence] of checks) console.log(`${good ? 'ok  ' : 'FAIL'} ${sentence}`);
+const afterTheGame = inOrder[inOrder.findLastIndex(({ path }) => !MAY_BE_CUT.test(path)) + 1].path;
+const gameEnds = Buffer.byteLength(everything.slice(0, everything.indexOf(`### game/${afterTheGame} `)));
+console.log(`     dossier text: ${Buffer.byteLength(everything)} bytes, cap ${JUDGE_READS}; the last file that is not scenery ends at ${gameEnds}, so the game can still grow by ${JUDGE_READS - gameEnds} bytes`);
+console.log(`     past the cap: ${past.map(({ path, bytes }, i) => `${path} (${kilobytes(bytes)}${i === 0 && isCutShort ? ', its first part is read' : ''})`).join(', ') || 'nothing'}`);
 console.log(`     ${sources.length - stubs.length} source files work, ${stubs.length} are still stubs; ${textBytes} bytes of source text`);
 process.exitCode = checks.every(([good]) => good) ? 0 : 1;

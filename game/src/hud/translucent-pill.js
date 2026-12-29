@@ -8,6 +8,8 @@ const LINE = 1.02;
 const GLASS = {
   plain: { top: 'rgba(20, 52, 84, 0.50)', bottom: 'rgba(8, 24, 44, 0.62)', edge: 'rgba(214, 238, 250, 0.40)' },
   lit: { top: 'rgba(255, 190, 84, 0.72)', bottom: 'rgba(206, 112, 22, 0.70)', edge: 'rgba(255, 238, 200, 0.95)' },
+  /** Lit as well, but dark enough for words in many colours. */
+  amber: { top: 'rgba(150, 78, 16, 0.80)', bottom: 'rgba(84, 38, 8, 0.84)', edge: 'rgba(255, 206, 120, 1)' },
 };
 
 function widthOfLine(ctx, { parts, size, face, gap = 0 }) {
@@ -33,7 +35,7 @@ export function pourTheGlass(ctx, { x, y, width, height }, { top, bottom, edge }
  * one colour; before is extra room to the left of a part. x is the pill's left, centre or right edge, as align says; y is its top.
  * Returns the box it covers, so a screen can tell when it is clicked.
  */
-export function drawPill(view, name, lines, { x, y, align = 'center', lit = false, minWidth = 0 }) {
+export function drawPill(view, name, lines, { x, y, align = 'center', lit = false, glass = lit ? 'lit' : 'plain', minWidth = 0 }) {
   const { ctx } = view;
   const rows = lines.map((line) => ({ face: 'label', ...line, parts: line.parts ?? [{ text: line.text, colour: line.colour }] }));
   const widths = rows.map((row) => widthOfLine(ctx, row));
@@ -41,7 +43,7 @@ export function drawPill(view, name, lines, { x, y, align = 'center', lit = fals
   const height = PAD_Y * 2 + rows.reduce((sum, { size }) => sum + size * LINE, 0);
   const left = align === 'center' ? x - width / 2 : align === 'right' ? x - width : x;
   const box = { x: left, y, width, height };
-  pourTheGlass(ctx, box, lit ? GLASS.lit : GLASS.plain);
+  pourTheGlass(ctx, box, GLASS[glass]);
 
   let lineTop = y + PAD_Y;
   rows.forEach(({ parts, size, face, gap = 0 }, i) => {

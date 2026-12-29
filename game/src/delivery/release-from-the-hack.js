@@ -4,7 +4,9 @@ import { sheetOf } from '../ice/six-sheets.js';
 import { STONES_EACH } from '../match/match-state.js';
 import { whoThrowsNext } from '../match/turn-order-and-hammer.js';
 import { rememberTheGuards } from '../stones/free-guard-zone.js';
+import { predictPath } from '../stones/predicted-path.js';
 import { speedToRun } from '../stones/stone-slides-and-slows.js';
+import { fadeTheGlaze } from '../sweep/glaze-fades-each-end.js';
 import { weightAt } from './weight-names.js';
 
 const HACK = -TEE_TO_TEE - LINES.hack;
@@ -28,11 +30,15 @@ export function releaseFromTheHack(match) {
     /** Section 4 counts the end here. */
     match.stones = [];
     match.stonesLeft = { red: STONES_EACH, gold: STONES_EACH };
+    match.end++;
+    fadeTheGlaze(match);
+    match.notice = 'NEXT END: THE LANES STAY, A LITTLE FADED';
     return;
   }
   match.stones = match.stones.filter(({ x }) => x < LINES.back + STONE.radius);
   const thrown = 2 * STONES_EACH - match.stonesLeft.red - match.stonesLeft.gold;
   rememberTheGuards(match, stone.team, thrown + 1);
   match.stonesLeft[stone.team]--;
+  stone.asThrown = predictPath(match, stone);
   match.stones.push(stone);
 }

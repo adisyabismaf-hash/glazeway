@@ -42,7 +42,7 @@ export function runFrameLoop({ hud, input, screens, rink, noteFrame }) {
     ctx.clearRect(0, 0, hud.width, hud.height);
     ctx.setTransform(stage.scale, 0, 0, stage.scale, 0, 0);
     startHudFrame(stage);
-    screens.draw({ ctx, width: stage.width, height: stage.height });
+    screens.draw({ ctx, width: stage.width, height: stage.height, spotOf: rink.spotOf });
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

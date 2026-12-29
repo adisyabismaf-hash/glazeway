@@ -5,8 +5,8 @@ import { makeTheStone } from './granite-stone-model.js';
 
 const SIXTEEN = STONES_EACH * 2;
 
-export function setOutTheStones({ scene }) {
-  const { granite, handle } = makeTheStone();
+export function setOutTheStones({ scene, startSewing }) {
+  const { granite, handle } = makeTheStone(startSewing);
   const bodies = new InstancedMesh(granite.shape, granite.material, SIXTEEN);
   const handles = new InstancedMesh(handle.shape, handle.material, SIXTEEN);
   for (const part of [bodies, handles]) {

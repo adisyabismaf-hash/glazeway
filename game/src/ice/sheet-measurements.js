@@ -19,4 +19,15 @@ export const RINGS = { twelveFoot: 6, eightFoot: 4, fourFoot: 2, button: 0.5 };
 export const STONE = { radius: 0.478, height: 0.375, handleTop: 0.6 };
 
 export const distanceToButton = ({ x, y }) => Math.hypot(x, y);
+
+/** What a curler calls the place where a stone lies. */
+export function nameThePlace({ x, y }) {
+  if (x - STONE.radius > LINES.back || Math.abs(y) + STONE.radius > SHEET.halfWidth) return 'OUT OF PLAY';
+  if (x - STONE.radius < LINES.hog) return 'SHORT OF THE HOG LINE';
+  const near = distanceToButton({ x, y }) - STONE.radius;
+  if (near < RINGS.button) return 'BUTTON';
+  const ring = [['4-FOOT', RINGS.fourFoot], ['8-FOOT', RINGS.eightFoot], ['12-FOOT', RINGS.twelveFoot]].find(([, radius]) => near < radius);
+  return ring?.[0] ?? (x < LINES.tee ? 'GUARD' : 'BESIDE THE HOUSE');
+}
+
 export const isInTheHouse = (stone) => distanceToButton(stone) - STONE.radius < RINGS.twelveFoot;

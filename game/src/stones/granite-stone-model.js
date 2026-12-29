@@ -1,7 +1,6 @@
 // One curling stone, turned on a lathe: speckled granite, a dull striking band, a polished shoulder and a coloured handle.
 import { CanvasTexture, LatheGeometry, MeshPhysicalMaterial, SRGBColorSpace, Vector2 } from 'three';
 import { randomFrom } from '../core/random-from-a-seed.js';
-import { startSewing } from '../picture/low-poly-tailor.js';
 
 /** Radius and height in feet, from the hollow underneath, over the band and the shoulder, to the middle of the top. */
 const PROFILE = [
@@ -90,7 +89,7 @@ const CAP_SHADE = '#cfcfcf';
 const GRIP_SHADE = '#ffffff';
 
 /** The grip rises at the back of the cap and reaches out over the granite in front, so from above it is no slot in a disc. */
-function castTheHandle() {
+function castTheHandle(startSewing) {
   const handle = startSewing();
   handle.ball({ at: [0, 0.366, 0], size: [0.292, 0.058, 0.292], sides: 32, rings: 7, from: 0, paint: CAP_SHADE });
   handle.tube({
@@ -100,9 +99,9 @@ function castTheHandle() {
   return handle.finish();
 }
 
-export function makeTheStone() {
+export function makeTheStone(startSewing) {
   return {
     granite: { shape: turnTheGranite(), material: speckledGranite() },
-    handle: { shape: castTheHandle(), material: new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.8 }) },
+    handle: { shape: castTheHandle(startSewing), material: new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.8 }) },
   };
 }

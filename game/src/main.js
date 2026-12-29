@@ -7,9 +7,32 @@ import { setOutTheStones } from './stones/stones-from-both-teams.js';
 import { layTheBrushTrail } from './sweep/brush-trail-lays-a-glaze-lane.js';
 import { drawScoreboard } from './hud/scoreboard-end-hammer-score.js';
 import { sendInTheSweepers } from './sweep/sweepers-follow-the-stone.js';
-import { showTheSweepScrub } from './sweep/sweep-scrub-feel.js';
+import { throwTheFrost } from './sweep/frost-spray.js';
+import { nameTheWayAsThrown, nameTheWays, showTheSweepScrub } from './sweep/sweep-scrub-feel.js';
+import { tagTheBrushTrail, tagTheLaneRidden, tagTheOtherLanes } from './sweep/lane-tags.js';
 import { placeTheRivalBroom } from './rival/rival-skip-sets-the-broom.js';
 import { drawRivalReadsYou } from './rival/rival-reads-your-sweeping.js';
+// Sections 4 and 5 fill the files that are only named here; each of them holds its place in the order already.
+import './rival/rival-rides-your-lane.js';
+import './rival/rival-chooses-a-call.js';
+import './rival/rival-decides-to-sweep.js';
+import './rival/rival-delivers-a-stone.js';
+import './rival/rival-teams.js';
+import './calls/forty-eight-shot-calls.js';
+import './calls/takeout-calls.js';
+import './calls/draw-calls.js';
+import './calls/guard-calls.js';
+import './calls/freeze-and-tap-calls.js';
+import './calls/judge-the-shot.js';
+import './hud/call-pill.js';
+import './match/match-of-eight-ends.js';
+import './match/count-the-end.js';
+import './match/turning-point.js';
+import './match/winter-league.js';
+import './art/glaze-map-artefact.js';
+import './stones/stone-tock-sparks.js';
+import './screens/end-summary-screen.js';
+import './screens/win-and-loss-screens.js';
 import { drawStonesLeft } from './hud/stones-left-markers.js';
 import { drawKeyHints, drawSweepPrompt } from './hud/sweep-prompt.js';
 import { loadTheLettering } from './hud/outlined-text.js';
@@ -34,10 +57,14 @@ import { createPainter } from './picture/painter-and-quality-tiers.js';
 import { openWebGL2 } from './picture/webgl2-check.js';
 
 const fromTheIceUp = [
-  layTheSheet, markTheLine, layTheBrushTrail, setOutTheStones, sendInTheSweepers, showTheSweepScrub, placeTheRivalBroom,
+  layTheSheet, markTheLine, layTheBrushTrail, setOutTheStones, sendInTheSweepers, throwTheFrost, showTheSweepScrub, placeTheRivalBroom,
   hangTheLanterns, lightTheBraziers, gatherTheCrowd, heapTheSnow, plantTheFirs, lightTheRink,
 ];
-const hudPanels = [drawScoreboard, drawStonesLeft, drawRivalReadsYou, drawTheDelivery, drawSweepPrompt, drawKeyHints];
+/** The words on the ice come last and in order of importance: each finds its place in the room that those before it leave. */
+const hudPanels = [
+  drawScoreboard, drawStonesLeft, drawRivalReadsYou, drawTheDelivery, drawSweepPrompt, drawKeyHints,
+  tagTheLaneRidden, nameTheWays, tagTheBrushTrail, nameTheWayAsThrown, tagTheOtherLanes,
+];
 
 async function openTheGame(context) {
   await loadTheLettering();

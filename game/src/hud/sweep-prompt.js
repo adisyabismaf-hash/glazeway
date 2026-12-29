@@ -1,13 +1,16 @@
-// Says which key sweeps, and lights up while it is held; the other keys that work right now stand in the corner.
+// Says which key sweeps and where each line leads, and lights up while it is held; the other keys stand in the corner.
 import { writeOutlined } from './outlined-text.js';
 import { drawPill } from './translucent-pill.js';
-import { isSliding } from '../stones/step-the-ice.js';
+import { stoneToSweep } from '../stones/step-the-ice.js';
+import { waysAhead } from '../sweep/sweep-scrub-feel.js';
 
-export function drawSweepPrompt(view, { input, match }) {
-  if (!isSliding(match)) return;
-  const sweeping = input.isHeld('Space');
-  const parts = sweeping ? [{ text: 'SWEEPING' }] : [{ text: 'HOLD SPACE', colour: '#ffd98a' }, { text: 'TO SWEEP', before: 10 }];
-  drawPill(view, 'sweep prompt', [{ size: 34, face: 'display', parts }], { x: view.width / 2, y: view.height - 74, lit: sweeping, minWidth: 310 });
+export function drawSweepPrompt(view, { match }) {
+  if (!stoneToSweep(match) || !match.ahead) return;
+  const { sweeping, ahead: { farther, straighter } } = match;
+  const change = `${Math.max(0, farther).toFixed(1)} FT FARTHER, ${straighter.toFixed(1)} FT STRAIGHTER`;
+  const parts = sweeping ? [{ text: 'SWEEPING:' }, { text: change, before: 12 }] : [{ text: 'HOLD SPACE', colour: '#ffd98a' }, { text: 'TO SWEEP', before: 10 }];
+  const legend = waysAhead(match).map(({ text, colour }) => ({ text, colour }));
+  drawPill(view, 'sweep prompt', [{ size: 34, face: 'display', parts }, { size: 21, gap: 26, parts: legend }], { x: view.width / 2, y: view.height - 92, glass: sweeping ? 'amber' : 'plain', minWidth: 380 });
 }
 
 export function drawKeyHints(view, game) {

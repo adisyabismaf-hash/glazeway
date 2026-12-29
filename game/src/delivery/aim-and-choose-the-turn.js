@@ -2,8 +2,8 @@
 import { CircleGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { STONE } from '../ice/sheet-measurements.js';
 import { TEAMS } from '../match/match-state.js';
-import { predictPath } from '../stones/predicted-path.js';
-import { isSliding } from '../stones/step-the-ice.js';
+import { predictBothWays } from '../stones/predicted-path.js';
+import { isSliding, stoneToSweep } from '../stones/step-the-ice.js';
 import { stoneInHand } from './release-from-the-hack.js';
 
 const FEET_PER_SECOND = 3.2;
@@ -19,31 +19,48 @@ export function chooseTheTurn({ aim }, code) {
   if (code === 'KeyT') aim.turn *= -1;
 }
 
-/** Dots along the path, a ring where the stone would stop, and a small ring at the broom while you aim. */
-export function markTheLine({ scene }) {
-  const paint = new MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false });
-  const flat = (shape) => shape.rotateX(-Math.PI / 2);
-  const dots = new InstancedMesh(flat(new CircleGeometry(0.1, 12)), paint, MOST_DOTS);
-  const stop = new Mesh(flat(new RingGeometry(STONE.radius - 0.07, STONE.radius, 40)), paint);
-  const broom = new Mesh(flat(new RingGeometry(0.12, 0.24, 24)), paint);
-  dots.frustumCulled = false;
-  scene.add(dots, stop, broom);
+const flat = (shape) => shape.rotateX(-Math.PI / 2);
+
+/** A row of dots along a path, and at its end a ring as wide as the stone that would stop there. */
+function dottedLine(scene, { dot, ring, paint }) {
+  const dots = new InstancedMesh(flat(new CircleGeometry(dot, 12)), paint, MOST_DOTS);
+  const stop = new Mesh(flat(new RingGeometry(STONE.radius - ring, STONE.radius, 40)), paint);
   const place = new Matrix4();
+  dots.frustumCulled = false;
+  stop.renderOrder = 2;
+  scene.add(dots, stop);
+  return (path) => {
+    for (const mark of [dots, stop]) mark.visible = Boolean(path);
+    if (!path) return;
+    dots.count = Math.min(MOST_DOTS, path.length - 1);
+    for (let i = 0; i < dots.count; i++) dots.setMatrixAt(i, place.makeTranslation(path[i].x, 0.02, path[i].y));
+    dots.instanceMatrix.needsUpdate = true;
+    stop.position.set(path.at(-1).x, 0.03, path.at(-1).y);
+  };
+}
+
+/**
+ * The line of the stone if nobody sweeps it from here on, and a small ring at the broom while you aim. Once a stone has
+ * been swept, the line it was thrown on stays on the ice in dark dots, and you see the stone bend away from it.
+ */
+export function markTheLine({ scene }) {
+  const paint = new MeshBasicMaterial({ transparent: true, depthWrite: false });
+  const drawTheCurl = dottedLine(scene, { dot: 0.1, ring: 0.14, paint });
+  const drawAsThrown = dottedLine(scene, { dot: 0.08, ring: 0.1, paint: new MeshBasicMaterial({ color: '#0d2038', transparent: true, opacity: 0.6, depthWrite: false }) });
+  const broom = new Mesh(flat(new RingGeometry(0.12, 0.24, 24)), paint);
+  scene.add(broom);
 
   return {
     update({ match }) {
       const stone = match.stones.find(({ live }) => live) ?? (isSliding(match) ? null : stoneInHand(match));
-      for (const mark of [dots, stop, broom]) mark.visible = Boolean(stone?.team);
-      if (!stone?.team) return;
-      paint.color.set(TEAMS[stone.team].stone);
-      const path = predictPath(match, stone);
-      const end = path.at(-1);
-      dots.count = Math.min(MOST_DOTS, path.length - 1);
-      for (let i = 0; i < dots.count; i++) dots.setMatrixAt(i, place.makeTranslation(path[i].x, 0.02, path[i].y));
-      dots.instanceMatrix.needsUpdate = true;
-      stop.position.set(end.x, 0.02, end.y);
+      match.ahead = stone?.team ? predictBothWays(match, stone) : null;
+      drawTheCurl(match.ahead?.curl);
+      drawAsThrown(stone?.lane && stoneToSweep(match) ? match.ahead.thrown : null);
+      broom.visible = Boolean(match.ahead) && !isSliding(match);
       broom.position.set(0, 0.03, match.aim.broom);
-      broom.visible = !isSliding(match);
+      if (!match.ahead) return;
+      paint.color.set(TEAMS[stone.team].stone);
+      paint.opacity = match.sweeping ? 0.7 : 0.95;
     },
   };
 }

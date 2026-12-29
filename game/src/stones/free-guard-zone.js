@@ -1,13 +1,14 @@
-// The free guard zone: the first four stones of an end may not knock a rival guard out of play.
+// The free guard zone, by the five-rock rule: the first five stones of an end may not knock a rival guard out of play.
 import { isInTheHouse, LINES } from '../ice/sheet-measurements.js';
 
-const PROTECTED_UNTIL_STONE = 5;
+/** The first stone that may remove one. */
+const FIRST_FREE_STONE = 6;
 
 const isFreeGuard = (stone) => stone.x > LINES.hog && stone.x < LINES.tee && !isInTheHouse(stone);
 
 /** Before a throw: remembers how the ice lay. */
 export function rememberTheGuards(match, team, stoneNumber) {
-  match.before = stoneNumber < PROTECTED_UNTIL_STONE
+  match.before = stoneNumber < FIRST_FREE_STONE
     ? match.stones.map((stone) => ({ stone, lay: { ...stone }, free: stone.team !== team && isFreeGuard(stone) })) : [];
 }
 
