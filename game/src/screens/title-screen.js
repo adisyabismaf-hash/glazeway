@@ -1,4 +1,4 @@
-// The first screen: the name, the promise, and two ways on.
+// The first screen: the name, the promise and two ways on, beside a match in full swing.
 import { writeOutlined } from '../hud/outlined-text.js';
 import { drawPill, isInside } from '../hud/translucent-pill.js';
 
@@ -6,8 +6,19 @@ const CHOICES = [
   { label: 'PLAY', leadsTo: 'rinks' },
   { label: 'HOW TO PLAY', leadsTo: 'help' },
 ];
+const LEFT = 64;
 let chosen = 0;
 let boxes = [];
+
+/** Dusk on the side of the words, clear air on the side of the match. */
+function dimTheWordSide({ ctx, width, height }) {
+  const dusk = ctx.createLinearGradient(0, 0, width, 0);
+  dusk.addColorStop(0, 'rgba(6, 18, 36, 0.86)');
+  dusk.addColorStop(0.42, 'rgba(6, 18, 36, 0.58)');
+  dusk.addColorStop(0.72, 'rgba(6, 18, 36, 0)');
+  ctx.fillStyle = dusk;
+  ctx.fillRect(0, 0, width, height);
+}
 
 export const titleScreen = {
   enter() { chosen = 0; },
@@ -24,14 +35,15 @@ export const titleScreen = {
     if (hit >= 0) goTo(CHOICES[hit].leadsTo);
   },
 
+  shot: (game) => ({ match: game.backdrop, view: 'drone', shift: 0.2 }),
+
   draw(view) {
-    const { ctx, width, height } = view;
-    ctx.fillStyle = '#16334a';
-    ctx.fillRect(0, 0, width, height);
-    writeOutlined(view, 'GLAZEWAY', width / 2, height * 0.3, { size: 124, align: 'center', name: 'game name' });
-    writeOutlined(view, 'the ice remembers every sweep', width / 2, height * 0.43, { size: 36, colour: '#bfe6f7', align: 'center', name: 'tagline' });
+    const { height } = view;
+    dimTheWordSide(view);
+    writeOutlined(view, 'GLAZEWAY', LEFT - 6, height * 0.27, { size: 214, face: 'display', name: 'game name' });
+    writeOutlined(view, 'the ice remembers every sweep', LEFT, height * 0.43, { size: 37, face: 'plain', colour: '#d5efff', name: 'tagline' });
     boxes = CHOICES.map(({ label }, i) =>
-      drawPill(view, label, [{ text: label, size: 32 }], { x: width / 2, y: height * 0.56 + i * 84, lit: i === chosen, minWidth: 340 }));
-    writeOutlined(view, 'UP and DOWN choose   ENTER goes on', width / 2, height - 44, { size: 22, colour: '#cfe6f3', align: 'center', name: 'title keys' });
+      drawPill(view, label, [{ text: label, size: 44, face: 'display' }], { x: LEFT, y: height * 0.53 + i * 88, align: 'left', lit: i === chosen, minWidth: 330 }));
+    writeOutlined(view, 'UP and DOWN choose    ENTER goes on', LEFT, height - 44, { size: 24, colour: '#cfe6f3', name: 'title keys' });
   },
 };

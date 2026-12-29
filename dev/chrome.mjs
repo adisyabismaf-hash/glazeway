@@ -21,13 +21,13 @@ const keyFacts = (code) => KEYS[code] ?? [code.replace('Key', '').toLowerCase(),
  * Runs play(tab) in a fresh window of the given size, then closes everything this function started.
  * Runs that go on at the same time each need a lane of their own, which keeps their ports apart.
  */
-export async function withGame({ width, height, lane = 0 }, play) {
+export async function withGame({ width, height, lane = 0, asked = '', chromeFlags = [] }, play) {
   const gamePort = 8191 + lane;
   const chromePort = 9391 + lane;
   const gameAddress = `http://localhost:${gamePort}/`;
   const profile = mkdtempSync(join(tmpdir(), 'glazeway-chrome-'));
   const server = spawn(process.execPath, [join(import.meta.dirname, '..', 'serve.ts'), String(gamePort)], { stdio: 'ignore' });
-  const chrome = spawn(chromePath, ['--headless=new', `--remote-debugging-port=${chromePort}`, `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(chromePath, ['--headless=new', `--remote-debugging-port=${chromePort}`, `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', ...chromeFlags, 'about:blank'], { stdio: 'ignore' });
   let socket;
   try {
     await untilItAnswers(gameAddress);
@@ -65,6 +65,14 @@ export async function withGame({ width, height, lane = 0 }, play) {
       },
       screen: () => tab.evaluate('document.documentElement.dataset.screen'),
       hud: () => tab.evaluate(`import('/src/hud/hud-budget.js').then(({ hudReport }) => hudReport())`),
+      /** Reads something from the running game, such as game.view or painter.report(). */
+      running: (what) => tab.evaluate(`import('/src/main.js').then(({ running }) => running.${what})`),
+      /** Clicks the middle of a pill by its name. */
+      async clickOn(name) {
+        const { boxes } = await tab.hud();
+        const scale = Math.min(width / 1280, height / 800);
+        await tab.click((boxes[name].x + boxes[name].width / 2) * scale, (boxes[name].y + boxes[name].height / 2) * scale);
+      },
       keyDown: (code) => key('keyDown', code),
       keyUp: (code) => key('keyUp', code),
       async tap(code, heldFor = 70) { await tab.keyDown(code); await wait(heldFor); await tab.keyUp(code); await wait(90); },
@@ -75,20 +83,22 @@ export async function withGame({ width, height, lane = 0 }, play) {
         await ask('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
         await wait(90);
       },
-      /** Loads the page afresh and waits until its first frame has been drawn. */
-      async startAgain() {
-        await ask('Page.navigate', { url: gameAddress });
-        for (let tries = 0; tries < 100; tries++) {
+      /** Loads the page afresh and waits until its first frame has been drawn. asked is a query such as ?moment=house-of-sixteen. */
+      async startAgain(asked = '') {
+        await tab.evaluate('delete document.documentElement.dataset.screen');
+        await ask('Page.navigate', { url: gameAddress + asked });
+        for (let tries = 0; tries < 200; tries++) {
           await wait(50);
-          if (await tab.screen() && (await tab.hud()).panels.length) return;
+          const screen = await tab.screen();
+          if (screen === 'no-webgl2' || (screen && (await tab.hud()).panels.length)) return;
         }
-        throw new Error('the game never drew its first screen');
+        throw new Error(`the game never drew its first screen: ${complaints.join(' | ') || 'and it did not say why'}`);
       },
       async picture() { return Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64'); },
     };
     for (const domain of ['Runtime', 'Log', 'Network', 'Page']) await ask(`${domain}.enable`);
     await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-    await tab.startAgain();
+    await tab.startAgain(asked);
     return await play(tab);
   } finally {
     socket?.close();

@@ -1,21 +1,18 @@
-// The match itself: the ice and all that lies on it, then the HUD over it.
-export function createMatchScreen(iceUpwards, hudPanels) {
-  function drawIce(view, game) {
-    view.ctx.fillStyle = '#dcebf2';
-    view.ctx.fillRect(0, 0, view.width, view.height);
-    for (const drawLayer of iceUpwards) drawLayer(view, game);
-  }
+// The match itself: the 3D rink from above or from the drone, with the HUD over it.
+import { glideThePreview } from '../core/staged-moments.js';
 
+export function createMatchScreen(hudPanels) {
   return {
-    drawIce,
     press(game, code, goTo) {
       if (code === 'Escape' || code === 'KeyP') goTo('pause');
+      if (code === 'KeyC') game.view = game.view === 'judge' ? 'drone' : 'judge';
     },
-    update(game) {
+    update(game, seconds) {
       game.match.sweeping = game.input.isHeld('Space');
+      glideThePreview(game.match, seconds);
     },
+    shot: ({ match, view }) => ({ match, view }),
     draw(view, game) {
-      drawIce(view, game);
       for (const drawPanel of hudPanels) drawPanel(view, game);
     },
   };

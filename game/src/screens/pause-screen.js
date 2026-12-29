@@ -2,6 +2,7 @@
 import { writeOutlined } from '../hud/outlined-text.js';
 import { drawPill, isInside } from '../hud/translucent-pill.js';
 import { startNewMatch } from '../match/match-state.js';
+import { dimTheRink } from './screen-switch.js';
 
 const CHOICES = ['BACK TO THE ICE', 'START AGAIN', 'LEAVE THE RINK'];
 
@@ -26,11 +27,12 @@ export function createPauseScreen(matchScreen) {
       const hit = boxes.findIndex((box) => isInside(box, point));
       if (hit >= 0) choose(game, hit, goTo);
     },
-    draw(view, game) {
-      matchScreen.drawIce(view, game);
-      writeOutlined(view, 'PAUSED', view.width / 2, view.height * 0.25, { size: 72, align: 'center', name: 'pause heading' });
+    shot: (game) => ({ ...matchScreen.shot(game), still: true }),
+    draw(view) {
+      dimTheRink(view, 0.5);
+      writeOutlined(view, 'PAUSED', view.width / 2, view.height * 0.26, { size: 108, face: 'display', align: 'center', name: 'pause heading' });
       boxes = CHOICES.map((label, i) =>
-        drawPill(view, label, [{ text: label, size: 30 }], { x: view.width / 2, y: view.height * 0.4 + i * 84, lit: i === chosen, minWidth: 380 }));
+        drawPill(view, label, [{ text: label, size: 38, face: 'display' }], { x: view.width / 2, y: view.height * 0.4 + i * 84, lit: i === chosen, minWidth: 380 }));
     },
   };
 }

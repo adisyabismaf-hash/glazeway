@@ -3,6 +3,7 @@ import { writeOutlined } from '../hud/outlined-text.js';
 import { drawPill, isInside } from '../hud/translucent-pill.js';
 import { startNewMatch } from '../match/match-state.js';
 import { TWELVE_RINKS } from '../world/twelve-rinks.js';
+import { dimTheRink } from './screen-switch.js';
 
 const PER_ROW = 4;
 const STEPS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -PER_ROW, ArrowDown: PER_ROW };
@@ -28,17 +29,16 @@ export const pickARinkScreen = {
   },
 
   draw(view, game) {
-    const { ctx, width, height } = view;
-    ctx.fillStyle = '#16334a';
-    ctx.fillRect(0, 0, width, height);
-    writeOutlined(view, 'PICK A RINK', width / 2, 96, { size: 60, align: 'center', name: 'rinks heading' });
+    const { width, height } = view;
+    dimTheRink(view, 0.66);
+    writeOutlined(view, 'PICK A RINK', width / 2, 104, { size: 96, face: 'display', align: 'center', name: 'rinks heading' });
     boxes = TWELVE_RINKS.map(({ name }, i) => {
       const column = i % PER_ROW;
       const row = Math.floor(i / PER_ROW);
-      return drawPill(view, name, [{ text: name, size: 26 }], {
+      return drawPill(view, name, [{ text: name, size: 34, face: 'display' }], {
         x: width / 2 + (column - (PER_ROW - 1) / 2) * 290, y: 230 + row * 130, lit: i === game.rinkIndex, minWidth: 260,
       });
     });
-    writeOutlined(view, 'ARROWS choose   ENTER plays   ESC goes back', width / 2, height - 44, { size: 22, colour: '#cfe6f3', align: 'center', name: 'rinks keys' });
+    writeOutlined(view, 'ARROWS choose    ENTER plays    ESC goes back', width / 2, height - 40, { size: 24, colour: '#cfe6f3', align: 'center', name: 'rinks keys' });
   },
 };

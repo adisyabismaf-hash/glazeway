@@ -6,12 +6,21 @@
 <title>GLAZEWAY: the ice remembers every sweep</title>
 <link rel="icon" href="data:,">
 <style>
+  @font-face { font-family: "Bebas Neue"; src: url("./fonts/bebas-neue.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("./fonts/barlow-condensed-semibold.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: "Barlow"; font-weight: 500; src: url("./fonts/barlow-medium.woff2") format("woff2"); font-display: block; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1c2b; }
-  #rink { display: block; width: 100vw; height: 100vh; touch-action: none; outline: none; }
+  #rink, #hud { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; }
+  #hud { touch-action: none; outline: none; }
+  #no-webgl2 { position: fixed; inset: 0; display: grid; place-content: center; padding: 6vw; color: #f4fbff; font: 500 20px/1.5 "Barlow", sans-serif; }
+  #no-webgl2 h1 { margin: 0 0 12px; font: 400 56px/1 "Bebas Neue", sans-serif; }
+  #no-webgl2 ol { margin: 12px 0 0; padding-left: 1.2em; }
 </style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
-<canvas id="rink" tabindex="0" aria-label="Glazeway, a curling game seen from above, played with keyboard and mouse"></canvas>
+<canvas id="rink"></canvas>
+<canvas id="hud" tabindex="0" aria-label="Glazeway, a curling game seen from above, played with keyboard and mouse"></canvas>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

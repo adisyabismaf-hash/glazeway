@@ -1,6 +1,12 @@
-// Everything a match remembers between frames.
+// Everything a match remembers between frames, and the colours the two teams wear.
 export const ENDS_IN_A_MATCH = 8;
 export const STONES_EACH = 8;
+
+/** stone is the handle, jacket, trim and piping the clothes, words the lettering on the HUD. */
+export const TEAMS = {
+  red: { name: 'RED', stone: '#d8101c', jacket: '#b0101b', trim: '#1a2238', piping: '#f1d9b8', words: '#ff8f80' },
+  gold: { name: 'GOLD', stone: '#f9a908', jacket: '#dc8d06', trim: '#23314f', piping: '#fff0c4', words: '#ffd25e' },
+};
 
 export function startNewMatch(rinkIndex) {
   return {
@@ -11,7 +17,7 @@ export function startNewMatch(rinkIndex) {
     /** One { team, points } for each end played; a blank end has team null. */
     endResults: [],
     stonesLeft: { red: STONES_EACH, gold: STONES_EACH },
-    /** Stones lying on the ice or sliding: { team, x, y, vx, vy, turn }. */
+    /** Stones lying on the ice or sliding: { team, x, y, vx, vy, turn, angle, live }, x and y in feet as in ice/sheet-measurements.js. */
     stones: [],
     sweeping: false,
   };

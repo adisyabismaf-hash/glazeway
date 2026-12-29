@@ -1,5 +1,6 @@
 // The idea of the game in four lines.
 import { writeOutlined } from '../hud/outlined-text.js';
+import { dimTheRink } from './screen-switch.js';
 
 const LINES = [
   'Slide your stones to rest nearer the button than any gold stone.',
@@ -15,12 +16,11 @@ export const howToPlayScreen = {
   click(game, point, goTo) { goTo('title'); },
 
   draw(view) {
-    const { ctx, width, height } = view;
-    ctx.fillStyle = '#16334a';
-    ctx.fillRect(0, 0, width, height);
-    writeOutlined(view, 'HOW TO PLAY', width / 2, 130, { size: 60, align: 'center', name: 'help heading' });
+    const { width, height } = view;
+    dimTheRink(view, 0.72);
+    writeOutlined(view, 'HOW TO PLAY', width / 2, 130, { size: 96, face: 'display', align: 'center', name: 'help heading' });
     LINES.forEach((line, i) =>
-      writeOutlined(view, line, width / 2, 270 + i * 84, { size: 30, align: 'center', name: `help line ${i + 1}` }));
-    writeOutlined(view, 'ENTER goes back', width / 2, height - 44, { size: 22, colour: '#cfe6f3', align: 'center', name: 'help keys' });
+      writeOutlined(view, line, width / 2, 280 + i * 84, { size: 32, face: 'plain', align: 'center', name: `help line ${i + 1}` }));
+    writeOutlined(view, 'ENTER goes back', width / 2, height - 40, { size: 24, colour: '#cfe6f3', align: 'center', name: 'help keys' });
   },
 };
