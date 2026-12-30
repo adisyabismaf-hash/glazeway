@@ -6,7 +6,7 @@ import { nameThePlace, STONE } from '../ice/sheet-measurements.js';
 import { TEAMS } from '../match/match-state.js';
 import { stoneToSweep } from '../stones/step-the-ice.js';
 
-const HALF_WIDE = 0.13;
+const HALF_WIDE = 0.2;
 const RING_POINTS = 32;
 const MOST_POINTS = 170;
 /** Closer together than this, in feet, two ends are one place, and named once. */
@@ -82,7 +82,7 @@ export function showTheSweepScrub({ scene }) {
 export const waysAhead = ({ ahead: { stone, sweep, curl, thrown } }) => [
   { name: 'sweep line', words: 'SWEEP', path: sweep, size: 28, colour: '#ffffff' },
   { name: 'curl line', words: 'LET IT CURL', path: curl, size: 28, colour: TEAMS[stone.team].words },
-  { name: 'thrown line', words: 'AS THROWN', path: thrown, size: 22, colour: '#c4d6e6' },
+  { name: 'thrown line', words: 'AS THROWN', path: thrown, size: 28, colour: '#c4d6e6' },
 ].map(({ words, path, ...way }) => ({ ...way, end: path.at(-1), text: `${words}: ${nameThePlace(path.at(-1))}` }));
 
 /** Writes at the end of a line what it is and where the stone would lie, unless it is out of sight or another line ends there too. */

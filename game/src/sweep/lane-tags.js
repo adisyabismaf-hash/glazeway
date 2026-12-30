@@ -12,7 +12,7 @@ const PAST_THE_BRUSHES = 3.2;
 /** Where the words may stand along the fresh trail, in feet behind the stone. */
 const BEHIND = [4.6, 6.5, 8.5, 3];
 /** From the middle of a lane to words beside it: the gap in stage units, and how far off their middle is in feet. */
-const BESIDE = { gaps: [44, 58], feet: 1.9 };
+const BESIDE = { gaps: [44, 99, 150], feet: 1.9 };
 /** The two sides of a lane as each camera sees them: from the drone a lane runs up the picture. */
 const SIDES = { judge: ['over', 'under'], drone: ['left', 'right'] };
 const WHOSE = { red: 'YOUR', gold: 'GOLD\'S' };

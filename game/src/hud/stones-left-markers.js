@@ -1,4 +1,4 @@
-// How many stones each team still has to throw this end, as a row of small stones: full ones to come, empty ones thrown.
+// How many stones each team has thrown this end, as a row of small stones: full once thrown.
 import { STONES_EACH, TEAMS } from '../match/match-state.js';
 import { claimHudSpace } from './hud-budget.js';
 import { setLettering, writeOutlined } from './outlined-text.js';
@@ -12,15 +12,15 @@ const STEP = 23;
 const RADIUS = 10;
 const LETTERS = 32;
 
-function smallStone(ctx, x, y, colour, toCome) {
+function smallStone(ctx, x, y, colour, thrown) {
   ctx.beginPath();
   ctx.arc(x, y, RADIUS, 0, Math.PI * 2);
-  ctx.fillStyle = toCome ? '#46515c' : 'rgba(8, 24, 44, 0.30)';
+  ctx.fillStyle = thrown ? '#46515c' : 'rgba(8, 24, 44, 0.30)';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = toCome ? '#e8f2f8' : 'rgba(232, 242, 248, 0.55)';
+  ctx.strokeStyle = thrown ? '#e8f2f8' : 'rgba(232, 242, 248, 0.55)';
   ctx.stroke();
-  if (!toCome) return;
+  if (!thrown) return;
   ctx.beginPath();
   ctx.arc(x, y, RADIUS * 0.60, 0, Math.PI * 2);
   ctx.fillStyle = colour;
@@ -39,7 +39,7 @@ function drawRow(view, team, left, direction) {
   const start = direction > 0 ? box.x + PAD : box.x + length - PAD;
   writeOutlined(view, name, start, TOP, { size: LETTERS, face: 'display', colour: words, align: direction > 0 ? 'left' : 'right' });
   const first = start + direction * (wide + 12 + RADIUS);
-  for (let i = 0; i < STONES_EACH; i++) smallStone(ctx, first + direction * i * STEP, TOP, stone, i < left);
+  for (let i = 0; i < STONES_EACH; i++) smallStone(ctx, first + direction * i * STEP, TOP, stone, i < STONES_EACH - left);
   claimHudSpace(`${team} stones left`, box);
 }
 

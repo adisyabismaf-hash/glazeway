@@ -46,7 +46,7 @@ function dottedLine(scene, { dot, ring, paint }) {
 export function markTheLine({ scene }) {
   const paint = new MeshBasicMaterial({ transparent: true, depthWrite: false });
   const drawTheCurl = dottedLine(scene, { dot: 0.1, ring: 0.14, paint });
-  const drawAsThrown = dottedLine(scene, { dot: 0.11, ring: 0.12, paint: new MeshBasicMaterial({ color: '#0d2038', transparent: true, opacity: 0.85, depthWrite: false }) });
+  const drawAsThrown = dottedLine(scene, { dot: 0.2, ring: 0.18, paint: new MeshBasicMaterial({ color: '#0d2038', transparent: true, opacity: 0.85, depthWrite: false }) });
   const broom = new Mesh(flat(new RingGeometry(0.12, 0.24, 24)), paint);
   scene.add(broom);
 

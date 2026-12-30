@@ -6,7 +6,7 @@ import { randomFrom } from '../core/random-from-a-seed.js';
 const GRAINS = 1100;
 const GRAINS_PER_SECOND = 640;
 const ONE_IS_MIST = 0.1;
-const GRAINS_IN_A_TOCK = 46;
+const GRAINS_IN_A_TOCK = 240;
 
 const flyingFrost = () => new ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { clock: { value: 0 }, halfHigh: { value: 400 }, stone: { value: new Vector2() } },

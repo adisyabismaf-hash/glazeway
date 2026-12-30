@@ -19,7 +19,7 @@ const drift = (from, to, rate, seconds) => from + (to - from) * (1 - Math.exp(-r
 const THE_HOUSE = { x: -11.5, y: 0, vx: SLOWING, vy: 0 };
 
 export function stoneToFollow({ stones, stage, thrown }) {
-  return stones.find((stone) => stone.live) ?? (stage === 'rest' && stones.includes(thrown) ? thrown : THE_HOUSE);
+  return stones.find((stone) => stone.live) ?? (/rest|slide/.test(stage) && stones.includes(thrown) ? thrown : THE_HOUSE);
 }
 
 export function createDroneCamera() {

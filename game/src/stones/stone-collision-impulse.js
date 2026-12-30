@@ -20,11 +20,11 @@ function meet(a, b, onTock) {
   const hit = -(vx * nx + vy * ny);
   const push = (hit * (1 + BOUNCE)) / 2;
   for (const [stone, way] of [[a, -push], [b, push]]) {
+    stone.touched ??= { ...stone };
     stone.vx += way * nx;
     stone.vy += way * ny;
     stone.x += way * nx * ago;
     stone.y += way * ny * ago;
-    stone.touched = true;
   }
   onTock?.({ x: a.x + nx * STONE.radius, y: a.y + ny * STONE.radius, speed: hit });
   return true;

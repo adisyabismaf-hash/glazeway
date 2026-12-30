@@ -10,15 +10,15 @@ import { whereTheSkipStands } from '../rival/rival-skip-sets-the-broom.js';
 import { stoneToSweep } from '../stones/step-the-ice.js';
 import { BRUSHES_AHEAD } from '../sweep/glaze-grid-half-foot.js';
 
-/** The room a sweeper takes up beside the path, in feet: how far off its middle is, and half its length and width. */
-const SWEEPER = { off: 3.1, long: 1.3, wide: 2.4, high: 4.6 };
+/** The room a sweeper takes up beside the path, in feet: how far off its middle is, and half its size. */
+const SWEEPER = { off: 1.9, long: 1, wide: 1.4, high: 4.4 };
 
 const SKIP = { long: 1.3, wide: 1.3, high: 4.2 };
 
-/** Half the width of the ice kept free along a line, in feet. */
+/** Kept free along a line, in feet. */
 const LINE = { long: 0.35, wide: 0.35, high: 0 };
 
-/** No words are written over a stone, the sweepers, the gold skip, or the lines that show where the stone goes. */
+/** No words are written over a stone, the sweepers, the gold skip, or the lines of the stone. */
 export function keepTheIceInView({ spotOf }, match) {
   const both = [-1, 1];
   const corners = (x, y, { long, wide, high }) => both.flatMap((a) => both.flatMap((b) => [0, high].map((up) => spotOf({ x: x + a * long, y: y + b * wide, up }))));
@@ -28,9 +28,11 @@ export function keepTheIceInView({ spotOf }, match) {
   }
   const skip = whereTheSkipStands(match);
   if (skip) for (const { x, y } of [skip.pad, skip.body]) keepClear(corners(x, y, SKIP));
-  const swept = stoneToSweep(match);
-  if (!swept || !match.ahead) return;
-  both.forEach((side, i) => keepClear(corners(swept.x + BRUSHES_AHEAD[i], swept.y + side * SWEEPER.off, SWEEPER)));
+  const { thrown: swept, stage } = match;
+  if (!swept || stage !== 'slide') return;
+  const { x, y } = swept.touched ?? swept;
+  both.forEach((side, i) => keepClear(corners(x + 2.1 + BRUSHES_AHEAD[i], y + side * SWEEPER.off, SWEEPER)));
+  if (!match.ahead || !stoneToSweep(match)) return;
   const { sweep, thrown, curl } = match.ahead;
   for (const { x, y } of [...sweep, ...thrown, curl.at(-1)]) if (x > swept.x + 1) keepClear(corners(x, y, LINE));
 }
@@ -53,7 +55,7 @@ export function createMatchScreen(hudPanels) {
       if (match.stage === 'aim') aimWithTheBroom(match, input, seconds);
       playOn(match, seconds, { isSweeping: input.isHeld('Space'), onTock: (tock) => match.tocks.push(tock) });
     },
-    /** A picture that was asked for stands still until a key is pressed. */
+    /** A picture stands still until a key is pressed. */
     shot: ({ match, view, still }) => ({ match, view, still }),
     draw(view, game) {
       keepTheIceInView(view, game.match);

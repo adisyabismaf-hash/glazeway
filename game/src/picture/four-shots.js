@@ -4,14 +4,14 @@ import { setTheEnd, stone, throwOne } from '../core/staged-moments.js';
 import { releaseFromTheHack } from '../delivery/release-from-the-hack.js';
 import { claimHudSpace } from '../hud/hud-budget.js';
 import { drawKeyHints, drawSweepPrompt } from '../hud/sweep-prompt.js';
-import { writeOutlined } from '../hud/outlined-text.js';
-import { takeTheCall } from '../hud/call-pill.js';
+import { writeBeside, writeOutlined } from '../hud/outlined-text.js';
+import { drawYourThreeCalls, keepYourCallsUp, takeTheCall } from '../hud/call-pill.js';
 import { isInTheHouse } from '../ice/sheet-measurements.js';
 import { thinkItOver } from '../match/match-of-eight-ends.js';
 import { startNewMatch, TEAMS } from '../match/match-state.js';
 import { hammerAfter } from '../match/turn-order-and-hammer.js';
-import { drawTheCameraName } from '../camera/slow-motion-near-the-tee.js';
-import { nameTheWayAsThrown } from '../sweep/sweep-scrub-feel.js';
+import { drawTheCameraName, slowNearTheTee } from '../camera/slow-motion-near-the-tee.js';
+import { strokeOnTheIce } from '../sweep/lane-tags.js';
 import { stepTheIce } from '../stones/step-the-ice.js';
 
 const RED = { team: 'red', notch: 4 };
@@ -32,41 +32,50 @@ function cover() {
   const match = startNewMatch(0);
   setTheEnd(match, { stonesLeft: { red: 0, gold: 1 }, sweeping: true }, [
     { ...RED, end: 2, broom: -6.8, turn: 1, from: -60, to: -9 },
-    { ...RED, end: 4, broom: 3.6, turn: -1, from: -93, to: -1.5 },
+    { ...RED, end: 4, broom: 4.8, turn: -1, from: -93, to: -1.5 },
     { ...GOLD, end: 5, broom: -5.4, turn: 1, from: -36, to: 1 },
   ], [
     stone('red', -1.7, 3.8, 2.2), stone('gold', 2.0, 3.7, 1.1), stone('red', 0.1, 2.7, -0.7), stone('gold', -2.5, -2.4, 0.2),
-    stone('red', 1.4, -3.3, 2.7), stone('gold', 2.8, -1.5, -1.3), stone('red', 2.6, -4.2, 1.6), stone('red', -9.4, 4.4, -0.4), stone('gold', -10.6, -1.9, 0.9),
+    stone('red', 1.4, -3.3, 2.7), stone('gold', 2.8, -1.5, -1.3), stone('red', 2.6, -4.2, 1.6), stone('red', -9.4, 4.4, -0.4), stone('gold', -6.4, 4.9, 0.9),
     stone('gold', 7.55, 6.7, 0),
   ]);
-  match.stones.push(match.thrown = throwOne(match, { ...RED, end: 7, stops: -6, broom: 3.2, turn: -1, from: -48, to: 99 }, -17));
+  match.stones.push(match.thrown = throwOne(match, { ...RED, end: 7, stops: -7.4, broom: -3.4, turn: 1, from: -93, to: 99 }, -17));
   match.stage = 'rest';
   return match;
 }
 
-/** 2: Riverbend in the evening. Your skip offers three calls, a draw is on its way and being swept, and gold, who has seen where you sweep, will answer it. */
-function calls() {
+/** 2: Riverbend in the evening. Your skip called HIT AND STAY at take-out weight: the red stone has hit the gold one and stays, and the gold one slides out of the house. */
+function takeOut() {
   const match = startNewMatch(1);
+  const rival = stone('gold', 1.4, 2.8, 0.4);
   setTheEnd(match, { stonesLeft: { red: 3, gold: 3 } }, [
     { ...GOLD, end: 3, broom: 5.2, turn: -1, from: -40, to: -1 },
     ...[[4, -4.5], [5, -4.2], [6, -4.5]].map(([end, broom]) => ({ ...RED, end, broom, turn: 1, from: -70, to: -2 })),
   ], [
-    stone('gold', -0.7, 1.7, 0.4), stone('red', 3.2, 0.5, 2.2), stone('gold', 1.7, -5.3, 1.1), stone('red', 0.9, -2.1, -0.7), stone('gold', 1.8, 1.4, 0.2),
-    stone('red', 3.6, -3.6, 1.6), stone('red', -10, 4.4, 0.9),
+    rival, stone('red', 3.2, -0.9, 2.2), stone('gold', -1.7, -4.3, 1.1), stone('red', 0.9, -3.4, -0.7), stone('red', -3.6, -3.6, 1.6), stone('red', -10, 4.4, 0.9),
   ]);
   thinkItOver(match);
-  match.offers.forEach((call, i) => { if (call.family === 'DRAW') takeTheCall(match, `Digit${i + 1}`); });
-  /** Thrown light on purpose, for the brushes to bring it home. */
-  match.aim.stops = -7.2;
-  match.aim.broom -= 0.7;
+  const called = match.offers.findIndex(({ name, spot }) => name === 'HIT AND STAY' && spot.hit === rival);
+  takeTheCall(match, `Digit${called + 1}`);
+  Object.assign(match.aim, { stops: match.call.aim.stops, threw: match.call.weight });
   releaseFromTheHack(match);
-  const { thrown } = match;
   match.stage = 'rest';
-  while (thrown.x < -17) {
-    match.sweeping = thrown.x > -90;
-    stepTheIce(match, 1 / 120);
+  while (isInTheHouse(rival)) {
+    stepTheIce(match, slowNearTheTee(match, 1 / 120), (tock) => {
+      match.tocks.push(tock);
+      match.hit ??= { ...tock, rival, from: { x: rival.x, y: rival.y } };
+    });
   }
   return match;
+}
+
+/** The way of the stone that was knocked out, from where it lay to where it slides now, and the name of what happened. */
+function drawTheHit(view, { match }) {
+  const { rival, from } = match.hit;
+  const tip = { x: rival.x - 0.7, y: rival.y };
+  const barb = (side) => ({ x: tip.x - 0.8, y: tip.y + side * 0.4 });
+  strokeOnTheIce(view, [from, tip, barb(1), tip, barb(-1)], { lineWidth: 12, lineCap: 'round', strokeStyle: 'rgba(8, 24, 40, 0.55)' }, { lineWidth: 6, strokeStyle: TEAMS.gold.words });
+  writeBeside(view, 'call', [{ text: match.call.name, size: 44, face: 'display' }, { text: `${match.call.weight} WEIGHT`, size: 22 }, { text: 'GOLD STONE KNOCKED OUT', size: 28, face: 'display', colour: TEAMS.gold.words }], [view.spotOf(match.thrown)], { gaps: [30, 60, 100, 160, 220], tied: true });
 }
 
 /** Eight ends of lanes, side by side from board to board. */
@@ -111,7 +120,7 @@ function drawTheCover(view, { match }) {
 const LEFT_OUT = [drawKeyHints, drawSweepPrompt, drawTheCameraName];
 const SHOTS = {
   1: { set: cover, screen: 'match', view: 'judge', frost: 1, panels: ([light, scoreboard, ...others]) => [light, scoreboard, drawTheCover, ...others.filter((panel) => !LEFT_OUT.includes(panel))] },
-  2: { set: calls, screen: 'match', view: 'drone', frost: 1, panels: (panels) => panels.filter((panel) => ![drawKeyHints, nameTheWayAsThrown].includes(panel)) },
+  2: { set: takeOut, screen: 'match', view: 'drone', frost: 0.45, panels: (panels) => panels.filter((panel) => ![drawKeyHints, keepYourCallsUp].includes(panel)).map((panel) => (panel === drawYourThreeCalls ? drawTheHit : panel)) },
   3: { set: win, screen: 'win', frost: 7 },
   4: { set: loss, screen: 'loss', frost: 7 },
 };
