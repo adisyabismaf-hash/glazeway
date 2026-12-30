@@ -5,37 +5,28 @@ import { drawTheDelivery } from './delivery/weight-meter.js';
 import { layTheSheet } from './ice/sheet-drawn-from-above.js';
 import { setOutTheStones } from './stones/stones-from-both-teams.js';
 import { layTheBrushTrail } from './sweep/brush-trail-lays-a-glaze-lane.js';
-import { drawScoreboard } from './hud/scoreboard-end-hammer-score.js';
+import { drawScoreboard, numberTheCountingStones } from './hud/scoreboard-end-hammer-score.js';
 import { sendInTheSweepers } from './sweep/sweepers-follow-the-stone.js';
 import { throwTheFrost } from './sweep/frost-spray.js';
 import { nameTheWayAsThrown, nameTheWays, showTheSweepScrub } from './sweep/sweep-scrub-feel.js';
 import { tagTheBrushTrail, tagTheLaneRidden, tagTheOtherLanes } from './sweep/lane-tags.js';
 import { placeTheRivalBroom } from './rival/rival-skip-sets-the-broom.js';
 import { drawRivalReadsYou } from './rival/rival-reads-your-sweeping.js';
-// Sections 4 and 5 fill the files that are only named here; each of them holds its place in the order already.
-import './rival/rival-rides-your-lane.js';
-import './rival/rival-chooses-a-call.js';
-import './rival/rival-decides-to-sweep.js';
-import './rival/rival-delivers-a-stone.js';
+import { drawCallPill, drawYourThreeCalls } from './hud/call-pill.js';
+import { createDroneCamera } from './camera/camera-follows-the-stone.js';
+import { createJudgeCamera } from './camera/judge-camera-from-above.js';
+import { drawTheCameraName } from './camera/slow-motion-near-the-tee.js';
+// Section 5 fills the files that are only named here; each of them holds its place in the order already.
 import './rival/rival-teams.js';
-import './calls/forty-eight-shot-calls.js';
-import './calls/takeout-calls.js';
-import './calls/draw-calls.js';
-import './calls/guard-calls.js';
-import './calls/freeze-and-tap-calls.js';
-import './calls/judge-the-shot.js';
-import './hud/call-pill.js';
-import './match/match-of-eight-ends.js';
-import './match/count-the-end.js';
 import './match/turning-point.js';
 import './match/winter-league.js';
 import './art/glaze-map-artefact.js';
-import './stones/stone-tock-sparks.js';
 import './screens/end-summary-screen.js';
 import './screens/win-and-loss-screens.js';
 import { drawStonesLeft } from './hud/stones-left-markers.js';
 import { drawKeyHints, drawSweepPrompt } from './hud/sweep-prompt.js';
 import { loadTheLettering } from './hud/outlined-text.js';
+import { thinkItOver } from './match/match-of-eight-ends.js';
 import { startNewMatch } from './match/match-state.js';
 import { titleScreen } from './screens/title-screen.js';
 import { pickARinkScreen } from './screens/pick-a-rink-screen.js';
@@ -62,7 +53,7 @@ const fromTheIceUp = [
 ];
 /** The words on the ice come last and in order of importance: each finds its place in the room that those before it leave. */
 const hudPanels = [
-  drawScoreboard, drawStonesLeft, drawRivalReadsYou, drawTheDelivery, drawSweepPrompt, drawKeyHints,
+  drawScoreboard, drawStonesLeft, drawCallPill, drawRivalReadsYou, drawTheDelivery, drawSweepPrompt, drawTheCameraName, drawKeyHints, drawYourThreeCalls, numberTheCountingStones,
   tagTheLaneRidden, nameTheWays, tagTheBrushTrail, nameTheWayAsThrown, tagTheOtherLanes,
 ];
 
@@ -74,7 +65,7 @@ async function openTheGame(context) {
   const game = { input, rinkIndex: 0, view: 'judge', match: startNewMatch(0), backdrop: stageAMoment('house-of-sixteen', startNewMatch(0)) };
 
   const painter = createPainter(document.getElementById('rink'), context);
-  const rink = buildTheRink(painter, fromTheIceUp);
+  const rink = buildTheRink(painter, fromTheIceUp, { judge: createJudgeCamera(), drone: createDroneCamera() });
   const matchScreen = createMatchScreen(hudPanels);
   const screens = createScreenSwitch(game, {
     title: titleScreen,
@@ -84,10 +75,13 @@ async function openTheGame(context) {
     pause: createPauseScreen(matchScreen),
   });
 
-  painter.governor.lockTo(asked.get('tier'));
+  /** A picture that stands still must not change its fineness halfway. */
+  painter.governor.lockTo(asked.get('tier') ?? (asked.has('still') ? 'high' : null));
   if (asked.has('moment')) {
     stageAMoment(asked.get('moment'), game.match);
     game.view = asked.get('view') ?? game.view;
+    game.still = asked.has('still');
+    if (game.still) thinkItOver(game.match);
     screens.goTo('match');
   }
   runFrameLoop({ hud, input, screens, rink, noteFrame: painter.governor.noteFrame });

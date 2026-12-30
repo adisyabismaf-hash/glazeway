@@ -21,7 +21,7 @@ export const TROUSERS = '#1d2739';
 const PIXELS = 1024;
 /** Every pattern runs on for a few pixels past its edge, so that no white shows at a seam. */
 const SPILL = 7;
-const NUMBERS = { lead: '7', second: '4' };
+const NUMBERS = { lead: '7', second: '4', skip: '1' };
 const THREAD = 'rgba(14, 12, 20, 0.5)';
 const CHECK = 'rgba(14, 14, 28, 0.3)';
 
@@ -81,10 +81,10 @@ function print(paint) {
   return cloth;
 }
 
-export function printTheJacket(team) {
+export function printTheJacket(team, isSkip) {
   const { jacket, trim, piping, stone } = TEAMS[team];
   return print((ctx) => {
-    for (const [place, pattern] of Object.entries(JACKET.back)) {
+    for (const [pattern, place] of [[JACKET.back.lead, isSkip ? 'skip' : 'lead'], [JACKET.back.second, 'second']]) {
       const back = layOut(ctx, pattern);
       back.base(jacket);
       back.seams(6, 0.34);

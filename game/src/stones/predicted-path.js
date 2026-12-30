@@ -26,3 +26,11 @@ export function predictBothWays(match, stone) {
   const passing = [...stone.lane?.path ?? [], ...sweep].find(({ x }) => x >= rest.x) ?? sweep.at(-1);
   return { stone, thrown, curl, sweep, farther: sweep.at(-1).x - rest.x, straighter: Math.abs(rest.y - passing.y) };
 }
+
+/** Where a path crosses this line across the sheet, or where it ends before it. */
+export function yOn(path, x) {
+  const next = path.findIndex((spot) => spot.x >= x);
+  if (next < 1) return path.at(next).y;
+  const [a, b] = [path[next - 1], path[next]];
+  return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+}

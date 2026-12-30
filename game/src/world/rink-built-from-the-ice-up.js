@@ -1,10 +1,9 @@
-// Builds the 3D rink once, then moves everything on it along with the match and films it with one of the two cameras.
+// Builds the 3D rink once, then moves everything on it along with the match and films it with one of the two cameras, judge or drone.
 import { Scene, Vector3 } from 'three';
-import { createDroneCamera } from '../camera/camera-follows-the-stone.js';
-import { createJudgeCamera } from '../camera/judge-camera-from-above.js';
-import { lampUniforms } from '../ice/lamp-reflections-on-ice.js';
-import { freezeTheIce } from '../ice/pebble-cracks-and-bubbles.js';
+import { makeTheStone } from '../picture/granite-stone-model.js';
+import { lampShader, lampUniforms, mirrorTheLamps } from '../picture/lamp-reflections-on-ice.js';
 import { startSewing } from '../picture/low-poly-tailor.js';
+import { freezeTheIce, iceTextureShader } from '../picture/pebble-cracks-and-bubbles.js';
 import { glazeUniforms } from '../sweep/brush-trail-lays-a-glaze-lane.js';
 import { dressACurler } from './players-seen-from-above.js';
 
@@ -12,13 +11,12 @@ import { dressACurler } from './players-seen-from-above.js';
  * fromTheIceUp lists the builders. Each one gets the site, adds its things to site.scene and may push its lamps to
  * site.lamps. One that moves returns { update(game, seconds, focus) }, where focus.x is what the camera looks at.
  */
-export function buildTheRink(painter, fromTheIceUp) {
+export function buildTheRink(painter, fromTheIceUp, cameras) {
   const site = {
-    scene: new Scene(), lamps: [], brushes: [], renderer: painter.renderer, startSewing, dressACurler,
-    iceTextures: freezeTheIce(), lampUniforms: lampUniforms(), glazeUniforms: glazeUniforms(),
+    scene: new Scene(), lamps: [], brushes: [], renderer: painter.renderer, startSewing, makeTheStone, dressACurler, iceTextureShader,
+    iceTextures: freezeTheIce(), lampUniforms: lampUniforms(), lampShader, mirrorTheLamps, glazeUniforms: glazeUniforms(),
   };
   const moving = fromTheIceUp.map((build) => build(site)).filter((part) => part?.update);
-  const cameras = { judge: createJudgeCamera(), drone: createDroneCamera() };
   let filming = null;
   let eye = cameras.judge;
   let picture = { width: 1, height: 1 };

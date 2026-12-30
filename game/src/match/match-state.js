@@ -23,8 +23,18 @@ export function startNewMatch(rinkIndex) {
     /** Stones lying on the ice or sliding: { team, x, y, vx, vy, turn, angle, live }, x and y in feet as in ice/sheet-measurements.js. */
     stones: [],
     sweeping: false,
-    /** broom is feet across the tee line. */
+    /** Where the match is, as in match/match-of-eight-ends.js, and for how many seconds. */
+    stage: 'rest',
+    clock: 2,
+    /** broom is feet across the tee line. Yours is kept while gold aims. */
     aim: { broom: 0, turn: 1, notch: MID_NOTCH },
+    redAim: { broom: 0, turn: 1, notch: MID_NOTCH },
+    /** What was called for the stone being thrown, what gold means to do after yours, and the three calls your own skip offers. */
+    call: null,
+    plan: null,
+    offers: [],
+    /** Where stones have touched since the last frame. */
+    tocks: [],
     glaze: createGlazeGrid(),
     /** How the ice lay before the last throw, and what that throw did wrong. */
     before: [],

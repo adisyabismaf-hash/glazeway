@@ -98,7 +98,8 @@ export function nameTheWays(view, { match }) {
   const [sweep, curl] = waysAhead(match);
   const isSwept = Boolean(stoneToSweep(match));
   if (isSwept) nameTheEnd(view, sweep);
-  nameTheEnd(view, curl, isSwept ? [sweep] : []);
+  /** A stone that is aimed at another one is not going to run on through the house. */
+  if (isSwept || !curl.text.endsWith('OUT OF PLAY')) nameTheEnd(view, curl, isSwept ? [sweep] : []);
 }
 
 export function nameTheWayAsThrown(view, { match }) {

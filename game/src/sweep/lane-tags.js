@@ -1,6 +1,7 @@
 // Names each lane on the ice after the end that swept it, and says whose road it is now.
 import { writeBeside } from '../hud/outlined-text.js';
 import { TEAMS } from '../match/match-state.js';
+import { tellTheRoad } from '../rival/rival-rides-your-lane.js';
 import { glazeAt } from './glaze-grid-half-foot.js';
 
 /** One tag for each end at most, and this many in all. */
@@ -22,10 +23,9 @@ function laneRidden({ glaze }, stone) {
   return [stone, ahead].map((spot) => glazeAt(glaze, spot).lane).find((lane) => lane && lane !== stone.lane);
 }
 
-/** Whoever swept it, a lane carries every stone. What counts in the end is who has the last one. */
-function whoseRoad({ team }, { hammer, stonesLeft }, rider) {
-  const last = rider === hammer && stonesLeft.red + stonesLeft.gold === 0;
-  if (rider && rider !== team) return `${WHOSE[rider]} ${last ? 'HAMMER' : 'STONE'} RIDES ${LANES[team]}`;
+/** isNext: the rider has only been called, and its stone is still to come. */
+function whoseRoad({ team }, { hammer, stonesLeft: { red, gold } }, rider, isNext) {
+  if (rider && rider !== team) return tellTheRoad(rider, team, red + gold === (isNext ? 1 : 0));
   return `${LANES[team]}, ${hammer === team ? '' : 'NOW '}A ROAD FOR ${WHOSE[hammer]} HAMMER`;
 }
 
@@ -50,9 +50,9 @@ const spotOn = (view, { match: { glaze }, view: camera }, lane) => (at) => {
 /** What this frame has said so far: the ends that have their tag, and whether one of the tags tells whose road it is. */
 let said = { ends: new Set(), road: false };
 
-function tagTheLane(view, game, lane, { rider = null, mostSpots = 12 } = {}) {
+function tagTheLane(view, game, lane, { rider = null, isNext = false, mostSpots = 12 } = {}) {
   const name = { text: `END ${lane.end} LANE`, size: 32, face: 'display', colour: TEAMS[lane.team].words };
-  const road = { text: whoseRoad(lane, game.match, rider), size: 19 };
+  const road = { text: whoseRoad(lane, game.match, rider, isNext), size: 19 };
   const spots = fromTheMiddle(openStretch(game.match, lane).map(spotOn(view, game, lane)), lane.tagAt, view, mostSpots);
   const write = (rows) => writeBeside(view, `end ${lane.end} lane`, rows, spots, { gaps: BESIDE.gaps, ways: ['on', ...SIDES[game.view]] });
   const withRoad = said.road ? null : write([name, road]);
@@ -65,12 +65,14 @@ function tagTheLane(view, game, lane, { rider = null, mostSpots = 12 } = {}) {
 
 const stoneOnItsWay = ({ match }) => match.stones.find(({ live }) => live);
 
-/** The lane that the stone rides now. This tag starts the frame, so it must be written before the others. */
+/** The lane that the stone rides now, or that gold has called for its next one. This tag starts the frame, so it must be written before the others. */
 export function tagTheLaneRidden(view, game) {
   said = { ends: new Set(), road: false };
   const stone = stoneOnItsWay(game);
   const lane = laneRidden(game.match, stone);
   if (lane) tagTheLane(view, game, lane, { rider: stone.team, mostSpots: 24 });
+  const road = game.match.stage === 'call' && game.match.call?.road;
+  if (road) tagTheLane(view, game, road.lane, { rider: 'gold', isNext: true, mostSpots: 24 });
 }
 
 export function tagTheBrushTrail(view, game) {

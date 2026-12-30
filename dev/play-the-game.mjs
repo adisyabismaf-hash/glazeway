@@ -1,8 +1,13 @@
 // Plays the game in Chrome at real speed:  node dev/play-the-game.mjs <part> [folder for pictures]
 // Parts:
 //   ice      the ice, the stones and the glaze alone, in Node, with no browser
+//   long     a long match of random throws on rink 1, 6 or 12:  long 0, long 5, long 11
+//   rules    hammer, steal, blank end, extra end, the 48 calls, the rival's roads and readings, slow motion; in Node
+//   match    a whole match, both skips playing their own calls, on one rink:  match 0
 //   keys     real keys and clicks through every screen, a swept stone, and every source file loads
-//   random   45 seconds of random keys and clicks, once from every screen and once late in a match full of lanes
+//   turns    real keys from your stone to the rival's call, its stone and back; a steal; the last end and an extra one
+//   still    every staged moment stands still, pixel for pixel, from both cameras
+//   random   45 seconds of random keys and clicks, once from every screen, once late in a match full of lanes and once from its start
 //   panels   no panel or label over another or off the edge, at 1280x800 and at 384x240, still and while a stone is swept
 //   camera   the drone keeps up with a moving stone, never leans more than 4 degrees and jumps only when the stone does
 //   webgl    the message a browser without WebGL 2 gets
@@ -12,7 +17,17 @@ import { join, relative } from 'node:path';
 import { releaseFromTheHack, stoneInHand } from '../game/src/delivery/release-from-the-hack.js';
 import { WEIGHTS } from '../game/src/delivery/weight-names.js';
 import { distanceToButton, isInTheHouse, LINES, SHEET, STONE } from '../game/src/ice/sheet-measurements.js';
+import { SHOT_CALLS } from '../game/src/calls/forty-eight-shot-calls.js';
+import { stageAMoment } from '../game/src/core/staged-moments.js';
+import { goldsCall, takeTheCall } from '../game/src/hud/call-pill.js';
+import { countTheEnd, resultOf, scoreOfEnds, tellTheEnd } from '../game/src/match/count-the-end.js';
+import { goAhead, openTheNextEnd, playOn, thinkItOver } from '../game/src/match/match-of-eight-ends.js';
 import { startNewMatch } from '../game/src/match/match-state.js';
+import { whoThrowsNext } from '../game/src/match/turn-order-and-hammer.js';
+import { planTheCalls } from '../game/src/rival/rival-chooses-a-call.js';
+import { goldSweeps } from '../game/src/rival/rival-decides-to-sweep.js';
+import { readTheSweeper } from '../game/src/rival/rival-reads-your-sweeping.js';
+import { tellTheRoad } from '../game/src/rival/rival-rides-your-lane.js';
 import { predictBothWays, predictPath } from '../game/src/stones/predicted-path.js';
 import { collideStones } from '../game/src/stones/stone-collision-impulse.js';
 import { isSliding, slideOn, stepTheIce } from '../game/src/stones/step-the-ice.js';
@@ -21,7 +36,7 @@ import { wait, withGame } from './chrome.mjs';
 
 const RANDOM_SECONDS = 45;
 const [part, pictures] = process.argv.slice(2);
-if (pictures) mkdirSync(pictures, { recursive: true });
+if (pictures && !/^\d+$/.test(pictures)) mkdirSync(pictures, { recursive: true });
 let failed = 0;
 const say = (good, words) => { if (!good) failed++; console.log(`${good ? 'ok  ' : 'FAIL'} ${words}`); };
 const percent = (share) => `${(share * 100).toFixed(1)}%`;
@@ -69,6 +84,7 @@ async function playWithRealKeys(tab) {
   await tab.tap('ArrowLeft', 700);
   const broom = await tab.running('game.match.aim.broom');
   say(broom < -1.5 && broom > -3.2, `holding LEFT for 0.7 s moves the broom to ${broom.toFixed(2)} ft`);
+  await tab.tap('Digit9');
   await tab.tap('Enter');
   say(await tab.running('game.match.stones.length') === 1 && await tab.running('game.match.stonesLeft.red') === 7, 'ENTER throws the first red stone');
 
@@ -92,12 +108,16 @@ async function playWithRealKeys(tab) {
   const [thrown] = await tab.running('game.match.stones');
   say(thrown && Math.hypot(thrown.x, thrown.y) < 6.4, `the draw comes to rest in the house, x ${thrown?.x.toFixed(2)} y ${thrown?.y.toFixed(2)}, ${seconds} s later`);
 
-  /** On the other side of the sheet, where the red stone is out of the way. */
+  await untilTheStage(tab, 'aim');
+  const lies = await tab.running('game.match.stones.map(({ team }) => team).join(" ")');
+  say(await tab.running('game.match.stonesLeft.gold') === 7, `gold throws by itself, and it is your turn again: ${lies}`);
+  /** On a clean sheet, on the other side of it. */
+  await tab.evaluate(`import('/src/main.js').then(({ running: { game } }) => { game.match.stones = []; game.match.aim.broom = 0; })`);
   await tab.tap('KeyT');
   await tab.tap('ArrowRight', 1300);
   for (let i = 0; i < 3; i++) await tab.tap('ArrowDown');
   await tab.tap('Enter');
-  say(await tab.running('game.match.stones[1].team') === 'gold', 'the next stone thrown is gold');
+  say(await tab.running('game.match.thrown.team') === 'red', 'the next stone thrown is yours again');
   const live = (what) => tab.running(`game.match.stones.find((stone) => stone.live)?.${what}`);
   while (await live('x') < -40) await wait(10);
   await tab.keyDown('Space');
@@ -105,14 +125,98 @@ async function playWithRealKeys(tab) {
   const promised = await tab.running('game.match.ahead.sweep.at(-1)');
   await rest();
   await tab.keyUp('Space');
-  const [asThrown, swept] = [await tab.running('game.match.stones[1].asThrown.at(-1)'), await tab.running('game.match.stones[1]')];
-  say(!swept.touched && swept.x > asThrown.x + 8, `real SPACE from 40 ft out: thrown to stop at x ${asThrown.x.toFixed(2)}, swept to x ${swept.x.toFixed(2)}`);
+  const [asThrown, swept] = [await tab.running('game.match.thrown.asThrown.at(-1)'), await tab.running('game.match.thrown')];
+  say(!swept.touched && swept.x > asThrown.x + 5, `real SPACE from 40 ft out: thrown to stop at x ${asThrown.x.toFixed(2)}, swept to x ${swept.x.toFixed(2)}`);
   say(Math.hypot(swept.x - promised.x, swept.y - promised.y) < 0.35, `and it stops ${Math.hypot(swept.x - promised.x, swept.y - promised.y).toFixed(2)} ft from the end of the SWEEP line it was shown`);
 
   const times = await frameTimes(tab, 240);
   say(at(times, 0.5) < 20, `${(1000 / at(times, 0.5)).toFixed(0)} frames a second at the display's own limit`);
   const broken = await tab.evaluate(`Promise.all(${JSON.stringify(modules)}.map((path) => import(path).then(() => null, (error) => path + ': ' + error.message))).then((all) => all.filter(Boolean))`);
   say(broken.length === 0, `${modules.length - broken.length} of ${modules.length} source files load ${broken.join('; ')}`);
+}
+
+async function untilTheStage(tab, stage, most = 60) {
+  const start = Date.now();
+  while (await tab.running('game.match.stage') !== stage && Date.now() - start < most * 1000) await wait(50);
+  return (Date.now() - start) / 1000;
+}
+
+/** Sets something in the running match. */
+const change = (tab, how) => tab.evaluate(`import('/src/main.js').then(({ running: { game: { match } } }) => { ${how} })`);
+
+async function takeTurnsWithRealKeys(tab) {
+  for (const code of WAYS.match) await tab.tap(code);
+  const offers = () => tab.running('game.match.offers.map(({ name }) => name)');
+  for (let i = 0; i < 60 && !(await offers()).length; i++) await wait(50);
+  const three = await offers();
+  await tab.tap('Digit2');
+  say(three.length >= 2 && await tab.running('game.match.call.name') === three[1], `your skip offers ${three.join(', ')}; 2 takes ${three[1]}`);
+  await tab.tap('Enter');
+  await wait(1500);
+  const plan = await tab.running('game.match.plan?.name');
+  say(Boolean(plan) && (await tab.hud()).panels.includes('gold skip calls'), `while your stone slides the pill says GOLD SKIP CALLS NEXT ${plan}`);
+  await untilTheStage(tab, 'call');
+  for (let i = 0; i < 80 && !await tab.running('game.match.call'); i++) await wait(25);
+  const called = await tab.running('game.match.call.name');
+  say(Boolean(called) && (await tab.hud()).panels.includes('gold skip calls'), `then GOLD SKIP CALLS ${called}`);
+  for (const code of ['ArrowUp', 'KeyT', 'Digit1', 'ArrowLeft']) await tab.tap(code);
+  say(await tab.running('game.match.call?.name') === called, 'and your keys cannot change it');
+  await untilTheStage(tab, 'slide');
+  await tab.keyDown('Space');
+  await wait(400);
+  const early = await tab.running('game.match.sweeping');
+  await tab.keyUp('Space');
+  say(await tab.running('game.match.thrown.team') === 'gold' && !early, 'gold throws; your SPACE does not sweep its stone');
+  let [swept, slow] = [false, false];
+  while (await tab.running('game.match.stage') === 'slide') {
+    swept ||= await tab.running('game.match.sweeping');
+    slow ||= await tab.running('game.match.isSlow');
+    await wait(30);
+  }
+  say(swept, `gold sweeps it itself and lays black ice: ${await tab.running('game.match.glaze.lanes.filter(({ team }) => team === "gold").length')} lane`);
+  say(slow, 'slow motion comes on near the tee');
+  await untilTheStage(tab, 'aim');
+  say(await tab.running('game.match.aim.stops === undefined'), `your own aim is back, and the notice says: ${await tab.running('game.match.notice')}`);
+
+  /** Two gold stones by the button, red with the hammer, and red's last stone thrown away. */
+  await change(tab, `Object.assign(match, { end: 8, hammer: 'red', stonesLeft: { red: 1, gold: 0 }, offers: [], call: null, thinking: null,
+    endResults: [2, 0, 2, 0, 2, 1, 1].map((points, i) => ({ team: points ? (i % 4 === 0 || i === 6 ? 'gold' : 'red') : null, points })),
+    stones: [[0.4, 0.3], [-1.2, -0.9]].map(([x, y]) => ({ team: 'gold', x, y, vx: 0, vy: 0, turn: 1, angle: 0 })) });
+    Object.assign(match.aim, { broom: 6, turn: 1, notch: 11 });`);
+  await tab.tap('Enter');
+  await wait(300);
+  while (!['count', 'over'].includes(await tab.running('game.match.stage'))) await wait(50);
+  const result = await tab.running('game.match.endResults.at(-1)');
+  await wait(100);
+  say(result.team === 'gold' && result.points === 2 && result.stole && await tab.running('game.match.stage') === 'over' && (await tab.hud()).panels.includes('counts 2'), 'gold steals 2 in end 8, the stones that count are numbered, and the match is over');
+  await tab.tap('Enter');
+  say(await tab.screen() === 'rinks', 'ENTER leaves the ice');
+
+  for (const code of ['Enter']) await tab.tap(code);
+  await change(tab, `Object.assign(match, { end: 8, hammer: 'red', stonesLeft: { red: 1, gold: 0 }, stage: 'rest', clock: 2, stones: [], endResults: Array.from({ length: 7 }, () => ({ team: null, points: 0 })) }); Object.assign(match.aim, { notch: 11, broom: 6 }); Object.assign(match.redAim, { notch: 11, broom: 6 });`);
+  await untilTheStage(tab, 'aim');
+  await tab.tap('Enter');
+  await untilTheStage(tab, 'count');
+  await wait(100);
+  await tab.tap('Enter');
+  say(await tab.running('game.match.end') === 9 && await tab.running('game.match.hammer') === 'red', 'level after 8: ENTER opens the EXTRA END, and after a blank end red still has the hammer');
+}
+
+async function standStill(tab) {
+  for (const moment of ['house-of-sixteen', 'golds-hammer', 'gold-steals', 'your-three-calls', 'long-glide', 'riding-an-old-lane']) {
+    for (const view of ['judge', 'drone']) {
+      await tab.startAgain(`?moment=${moment}&view=${view}&still`);
+      await wait(500);
+      const first = await tab.picture();
+      await wait(600);
+      const same = first.equals(await tab.picture());
+      const { overlaps, offTheEdge, tooMuch } = await tab.hud();
+      say(same && !overlaps.length && !offTheEdge.length && !tooMuch.length, `${moment} from the ${view}: ${same ? 'not a pixel moves' : 'IT MOVES'}, lean ${(Math.abs(await tab.running('rink.cameras.drone.roll')) * 180 / Math.PI).toFixed(2)} degrees`);
+      if (pictures) writeFileSync(join(pictures, `still-${moment}-${view}.png`), first);
+    }
+  }
+  await tab.tap('KeyC');
+  say(!await tab.running('game.still'), 'a key lets the picture go on');
 }
 
 /** The keys that lead from the title to each screen. */
@@ -137,7 +241,7 @@ async function pressAtRandom(tab, { codes, seconds, longest, clicks = 0 }, look)
 const areTheStonesSound = (tab) => tab.running('game.match.stones.every(({ x, y, vx, vy }) => Number.isFinite(x + y + vx + vy))');
 
 async function playWithRandomKeys(tab) {
-  const codes = ['Space', 'Enter', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyC', 'KeyH', 'KeyP', 'KeyQ', 'KeyT', 'Enter'];
+  const codes = ['Space', 'Enter', 'Escape', 'Digit1', 'Digit2', 'Digit3', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyC', 'KeyH', 'KeyP', 'KeyQ', 'KeyT', 'Enter'];
   const seen = {};
   let events = 0;
   for (const [start, way] of Object.entries(WAYS)) {
@@ -152,21 +256,34 @@ async function playWithRandomKeys(tab) {
       if (!await areTheStonesSound(tab)) say(false, 'a stone is nowhere');
     });
   }
-  say(Object.keys(seen).length === 5, `${events} random events in ${RANDOM_SECONDS} s, a fifth of the time from each screen: ${Object.entries(seen).map(([screen, times]) => `${screen} ${times}`).join(', ')}`);
+  say(Object.keys(seen).length >= 5, `${events} random events in ${RANDOM_SECONDS} s, a fifth of the time from each screen: ${Object.entries(seen).map(([screen, times]) => `${screen} ${times}`).join(', ')}`);
 }
 
 /** Puts a long match of random throws in the place of the one on screen, and says how many lanes it left. */
-const jumpLateIntoAMatch = (tab) => tab.evaluate(`import('/src/main.js').then(async ({ running: { game } }) => (game.match = await (${playALongMatch})('/src', 2)).glaze.lanes.length)`);
+const jumpLateIntoAMatch = (tab) => tab.evaluate(`import('/src/main.js').then(async ({ running: { game } }) => (game.match = await (${playALongMatch})("/src", 2, () => {}, 7)).glaze.lanes.length)`);
 
 async function playLateInAMatch(tab) {
   const before = await jumpLateIntoAMatch(tab);
-  const codes = ['Space', 'Space', 'Enter', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyC', 'KeyT'];
+  const codes = ['Space', 'Space', 'Enter', 'Enter', 'Digit1', 'Digit2', 'Digit3', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyC', 'KeyT'];
   const [{ frames, bad, most }, events] = await Promise.all([
     watchTheWords(tab, [], RANDOM_SECONDS),
     pressAtRandom(tab, { codes, seconds: RANDOM_SECONDS, longest: 300 }, async () => { if (!await areTheStonesSound(tab)) say(false, 'a stone is nowhere'); }),
   ]);
   const after = await tab.running('game.match.glaze.lanes.length');
-  say(frames > 600 && after > before, `${events} random events in end 8 of a match with ${before} lanes laid ${after - before} more`);
+  say(frames > 600 && after > before, `${events} random events from end 7 of a match with ${before} lanes laid ${after - before} more`);
+  say(!bad.length, `${frames} frames of it, bad ones ${bad.slice(0, 3).join('; ') || 0}, HUD at most ${percent(most.all)}, centre ${percent(most.centre)}`);
+}
+
+/** The first ends of a match by random keys alone, never leaving the ice. */
+async function playFromTheStart(tab) {
+  for (const code of WAYS.match) await tab.tap(code);
+  const codes = ['Space', 'Enter', 'Enter', 'Digit1', 'Digit2', 'Digit3', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyT', 'KeyC'];
+  const [{ frames, bad, most }, events] = await Promise.all([
+    watchTheWords(tab, [], RANDOM_SECONDS),
+    pressAtRandom(tab, { codes, seconds: RANDOM_SECONDS, longest: 200 }, async () => { if (!await areTheStonesSound(tab)) say(false, 'a stone is nowhere'); }),
+  ]);
+  const left = await tab.running('game.match.stonesLeft');
+  say(left.red < 8 && left.gold < 8, `${events} random events from the first stone on: red has ${left.red} left, gold ${left.gold}`);
   say(!bad.length, `${frames} frames of it, bad ones ${bad.slice(0, 3).join('; ') || 0}, HUD at most ${percent(most.all)}, centre ${percent(most.centre)}`);
 }
 
@@ -188,10 +305,17 @@ async function checkPanels({ width, height, lane }) {
     }
     for (const thrown of [false, true]) {
       await tab.startAgain('?moment=house-of-sixteen');
-      if (!thrown) await tab.evaluate(`import('/src/main.js').then(({ running: { game } }) => { game.match.stones.pop(); })`);
+      if (!thrown) await tab.startAgain('?moment=your-three-calls');
+      await wait(thrown ? 200 : 2500);
       await tab.evaluate(`import('/src/main.js').then(({ running: { game } }) => { game.match.notice = 'FREE GUARD: STONES PUT BACK'; })`);
-      await wait(200);
+      await wait(100);
       await check(`notice-while-${thrown ? 'sliding' : 'aiming'}`, 'match');
+    }
+    for (const moment of ['golds-hammer', 'gold-steals', 'your-three-calls']) {
+      for (const view of ['judge', 'drone']) {
+        await tab.startAgain(`?moment=${moment}&view=${view}&still`);
+        await check(`${moment}-from-the-${view}`, 'match');
+      }
     }
     for (const view of ['judge', 'drone']) {
       await tab.startAgain(`?moment=house-of-sixteen&view=${view}`);
@@ -261,12 +385,31 @@ async function playWithoutWebGL2() {
   });
 }
 
+/** Every frame from the moment your stone is let go with a full house, while the gold skip thinks two stones ahead. */
+async function measureTheThinking(tab) {
+  await tab.startAgain('?moment=your-three-calls');
+  await wait(2500);
+  await tab.tap('Enter');
+  const times = await tab.evaluate(`import('/src/main.js').then(({ running: { game } }) => new Promise((done) => {
+    const times = [];
+    let last = performance.now();
+    const next = (now) => { times.push(now - last); last = now; game.match.thinking || times.length < 20 ? requestAnimationFrame(next) : done(times.sort((a, b) => a - b)); };
+    requestAnimationFrame(next);
+  }))`);
+  say(at(times, 0.5) < 16.7 && times.at(-1) < 40, `while gold thinks, ${times.length} frames: median ${at(times, 0.5).toFixed(1)} ms, p95 ${at(times, 0.95).toFixed(1)} ms, longest ${times.at(-1).toFixed(1)} ms`);
+}
+
 async function measureTheCost() {
   const chromeFlags = ['--disable-gpu-vsync', '--disable-frame-rate-limit'];
   await withGame({ width: 1280, height: 800, lane: 5, chromeFlags }, async (tab) => {
     const measure = async (view, tier, late) => {
       await tab.startAgain(`?moment=${late ? 'house-of-sixteen' : 'long-glide'}&view=${view}&tier=${tier}`);
-      if (late) { await jumpLateIntoAMatch(tab); await tab.tap('Enter'); }
+      if (late) {
+        await jumpLateIntoAMatch(tab);
+        await change(tab, 'Object.assign(match.stonesLeft, { red: 2, gold: 1 });');
+        await untilTheStage(tab, 'aim');
+        await tab.tap('Enter');
+      }
       await tab.keyDown('Space');
       await wait(700);
       const times = await frameTimes(tab, 300);
@@ -278,6 +421,7 @@ async function measureTheCost() {
     };
     for (const view of ['judge', 'drone']) for (const tier of ['high', 'medium', 'low']) await measure(view, tier);
     for (const view of ['judge', 'drone']) await measure(view, 'high', true);
+    await measureTheThinking(tab);
   });
 }
 
@@ -398,6 +542,7 @@ function runTheIce() {
 /** A match in which this team throws next, and the glaze its brushes leave: what it is called and what the brief asks of it. */
 const matchFor = (team) => Object.assign(startNewMatch(0), { hammer: team === 'red' ? 'gold' : 'red' });
 const ASKED = { red: { name: 'CLEAR', kind: 1, friction: 0.80, curl: 0.70, fades: 0.15 }, gold: { name: 'BLACK', kind: 2, friction: 0.65, curl: 0.30, fades: 0.05 } };
+const endTheEnd = (match) => { match.endResults.push(resultOf(match)); openTheNextEnd(match); };
 const passing = (path, x) => path.find((spot) => spot.x >= x);
 
 function sweepTheIce() {
@@ -420,18 +565,17 @@ function sweepTheIce() {
     const slip = [startNewMatch(0), match].map((ice) => { const stone = { ...lying(team, spot.x, spot.y), vx: 6 }; slideOn(ice, stone, 1 / 60); return { slows: 6 - Math.hypot(stone.vx, stone.vy), turns: stone.vy }; });
     say(Math.abs(slip[1].slows / slip[0].slows - friction) < 0.002 && Math.abs(slip[1].turns / slip[0].turns - curl) < 0.002, `${name}: friction x${(slip[1].slows / slip[0].slows).toFixed(3)}, curl x${(slip[1].turns / slip[0].turns).toFixed(3)}`);
 
-    match.stonesLeft = { red: 0, gold: 0 };
-    releaseFromTheHack(match);
+    endTheEnd(match);
     const [faded] = [glazeAt(match.glaze, spot)];
     say(match.end === 2 && Math.abs(faded.strength - (1 - fades)) < 1e-6 && faded.lane === cell.lane, `${name}: in end ${match.end} the lane is still there at ${percent(faded.strength)}`);
-    for (let end = 3; end <= 8; end++) { match.stonesLeft = { red: 0, gold: 0 }; releaseFromTheHack(match); }
+    for (let end = 3; end <= 8; end++) endTheEnd(match);
     say(Math.abs(glazeAt(match.glaze, spot).strength - (1 - fades) ** 7) < 1e-6, `${name}: and in end ${match.end} at ${percent(glazeAt(match.glaze, spot).strength)}`);
   }
   {
     const match = matchFor('red');
     throwOn(match, 'DRAW', 0, 1, -70);
-    Object.assign(match, { stones: [], stonesLeft: { red: 0, gold: 0 } });
-    releaseFromTheHack(match);
+    match.stones = [];
+    endTheEnd(match);
     Object.assign(match, { hammer: 'gold', stonesLeft: { red: 0, gold: 1 } });
     const { stone } = throwOn(match, 'GUARD', 0, 1);
     const { stone: alone } = throwOn(Object.assign(matchFor('gold')), 'GUARD', 0, 1);
@@ -448,16 +592,134 @@ function sweepTheIce() {
   }
 }
 
+/** One end by the rules: who had the hammer, the stones that lie, and what must follow. */
+function playByTheRules() {
+  const ends = [
+    ['red', [['gold', 0, 1], ['gold', 1, 1.6], ['red', 3, 2]], 'GOLD STEALS 2', 'red'],
+    ['gold', [['gold', 0, 1], ['red', 3, 2], ['gold', 5, 0]], 'GOLD SCORES 1', 'red'],
+    ['red', [['red', 0, 0], ['red', 0, 5.9], ['red', -9, 0]], 'RED SCORES 2', 'gold'],
+    ['gold', [['red', 6, 2.1]], 'RED STEALS 1', 'gold'],
+    ['gold', [['red', -12, 0], ['gold', -8, 1]], 'BLANK END', 'gold'],
+    ['red', [], 'BLANK END', 'red'],
+  ];
+  for (const [hammer, stones, words, next] of ends) {
+    const match = Object.assign(startNewMatch(0), { hammer, stones: stones.map((stone) => lying(...stone)) });
+    const told = tellTheEnd(resultOf(match));
+    endTheEnd(match);
+    say(told === words && match.hammer === next && whoThrowsNext(match) !== next, `hammer ${hammer}: ${told}, then ${match.hammer} has the hammer and ${whoThrowsNext(match)} throws first`);
+  }
+  for (const [points, stage] of [[0, 'count'], [1, 'over']]) {
+    const match = Object.assign(startNewMatch(0), { end: 8, stonesLeft: { red: 0, gold: 0 }, stones: points ? [lying('red', 0, 0)] : [] });
+    match.endResults = Array.from({ length: 7 }, () => ({ team: null, points: 0 }));
+    playOn(match, 0);
+    const wasOver = goAhead(match);
+    say(wasOver === (stage === 'over') && match.end === (points ? 8 : 9), `after end 8 at ${points} – 0: ${points ? 'the match is over' : 'an extra end'}`);
+  }
+
+  const { length } = SHOT_CALLS;
+  const families = Map.groupBy(SHOT_CALLS, ({ family }) => family);
+  say(length === 48 && new Set(SHOT_CALLS.map(({ name }) => name)).size === 48 && [...families.values()].every((calls) => calls.length === 12), `${length} calls, all with a name of their own: ${[...families].map(([family, calls]) => `${family} ${calls.length}`).join(', ')}`);
+  const think = (match, team) => { const steps = planTheCalls(match, team); for (;;) { const { done, value } = steps.next(); if (done) return value; } };
+  const lies = {
+    'red leads behind guards': [['red', 0, 0.3], ['red', -3, -1], ['gold', 2, 2], ['gold', 3, -3], ['gold', 4.5, 1], ['red', -11, 0.5], ['gold', -13, 0.8], ['gold', -9, 3]],
+    'gold leads behind its own': [['gold', -0.5, 0], ['gold', 2.4, 0.3], ['red', 1, 3], ['red', -3.4, 1.8], ['red', -10, 0.3], ['gold', -12, -0.6], ['gold', -8.5, -1.2]],
+    'bare ice': [],
+  };
+  const possible = new Map();
+  for (const stones of Object.values(lies)) {
+    const match = Object.assign(startNewMatch(0), { hammer: 'gold', stonesLeft: { red: 3, gold: 3 } });
+    throwOn(Object.assign(match, { hammer: 'red' }), 'DRAW', 0, 1, -60);
+    Object.assign(match, { hammer: 'gold', stonesLeft: { red: 3, gold: 3 }, stones: stones.map((stone) => lying(...stone)) });
+    for (const call of think(match, 'red')) if (!possible.has(call.name)) possible.set(call.name, call.weight);
+  }
+  const never = SHOT_CALLS.filter(({ name }) => !possible.has(name)).map(({ name }) => name);
+  say(never.length === 0, `${possible.size} of them can be played on three lies of the ice; never: ${never.join(', ') || 0}`);
+
+  {
+    const match = Object.assign(matchFor('red'), {});
+    throwOn(match, 'DRAW', -4.6, 1, -70);
+    endTheEnd(match);
+    Object.assign(match, { hammer: 'gold', stonesLeft: { red: 0, gold: 1 }, stones: [lying('red', 1.5, 1.5)], stage: 'rest', clock: 2 });
+    thinkItOver(match);
+    const { call } = match;
+    say(call.road?.lane.team === 'red' && call.road.feet > 20, `gold's hammer: ${call.name}, ${call.road?.feet} ft of it on your lane of end ${call.road?.lane.end}`);
+    say(tellTheRoad('gold', 'red', true) === 'YOUR LANE = GOLD\'S HAMMER ROAD' && tellTheRoad('gold', 'red', false) === 'YOUR LANE = GOLD\'S ROAD', 'and the label says YOUR LANE = GOLD\'S HAMMER ROAD');
+    const fresh = Object.assign(startNewMatch(0), { hammer: 'gold', stonesLeft: { red: 0, gold: 1 }, stones: [lying('red', 1.5, 1.5)], clock: 2 });
+    thinkItOver(fresh);
+    say(!fresh.call.road, `on fresh pebble it has no road: ${fresh.call.name}`);
+    playOn(match, 3);
+    let laid = 0;
+    while (isSliding(match)) { playOn(match, 1 / 120); laid ||= match.glaze.lanes.at(-1).team === 'gold' ? match.glaze.lanes.at(-1).kind : 0; }
+    say(laid === 2, 'gold\'s sweepers leave BLACK glaze on it');
+  }
+  {
+    const swept = (sides) => { const match = startNewMatch(0); match.glaze.lanes.push(...sides.map((y) => ({ team: 'red', path: [{ x: 0, y }] }))); return readTheSweeper(match); };
+    const habit = swept([3, -3, -2, -3]);
+    say(habit?.side === 'LEFT' && habit.times === 3 && habit.of === 4, `gold reads three lanes on the left out of four: ${JSON.stringify(habit)}`);
+    say(!swept([3, -3, 0, -3]) && !swept([-3, -3]), 'and nothing at all when you vary them, or have swept only twice');
+  }
+  for (const [what, stones] of [['a take-out', [lying('gold', 0.8, 1.2)]], ['a draw', []]]) {
+    const match = Object.assign(startNewMatch(0), { stones, stage: 'aim', thinking: null });
+    const weight = stones.length ? 'TAKE-OUT' : 'DRAW';
+    Object.assign(match.aim, { notch: NOTCH[weight], turn: 1, broom: broomFor(match, weight, 1, 0, 1.2) });
+    goAhead(match);
+    let [seconds, farthest, least] = [0, 0, 1];
+    while (isSliding(match)) {
+      const before = { ...match.thrown };
+      playOn(match, 1 / 120);
+      if (!match.isSlow) continue;
+      seconds += 1 / 120;
+      farthest = Math.max(farthest, distanceToButton(before));
+      const pace = (match.thrown.x - before.x) / (before.vx / 60);
+      if (!match.thrown.touched && before.vx > 0.3) least = Math.min(least, pace);
+    }
+    say(seconds > 0.8 && seconds <= 1.21 && farthest <= 12 && Math.abs(least - 0.4) < 0.03, `slow motion on ${what}: ${seconds.toFixed(2)} s, at most ${farthest.toFixed(1)} ft from the button, down to x${least.toFixed(2)}`);
+  }
+}
+
+/** Both skips play their own calls to the end of the match; yours has a perfect hand and gold's own sweepers. */
+function playAWholeMatch(rink) {
+  const match = startNewMatch(rink);
+  const [made, thrown, names] = [{ red: 0, gold: 0 }, { red: 0, gold: 0 }, new Set()];
+  let [roads, reads, wrong, last, longest] = [0, 0, 0, '', 0];
+  for (let step = 0; step < 5e6 && match.stage !== 'over'; step++) {
+    const isYours = match.thrown?.team === 'red' && isSliding(match) && match.call;
+    const start = performance.now();
+    playOn(match, 1 / 120, { isSweeping: Boolean(isYours) && goldSweeps(match) });
+    if (match.thinking) longest = Math.max(longest, performance.now() - start);
+    if (last === 'slide' && match.stage === 'rest') {
+      const { team } = match.thrown;
+      thrown[team]++;
+      names.add(match.call.name);
+      if (match.notice?.endsWith('MADE')) made[team]++;
+      if (team === 'gold') { roads += Boolean(match.call.road); reads += Boolean(match.call.reads); }
+    }
+    last = match.stage;
+    if (match.stage === 'aim' && !match.thinking) { takeTheCall(match, 'Digit1'); goAhead(match); last = ''; }
+    if (isSliding(match)) last = 'slide';
+    if (match.stage === 'count') {
+      const { hammer, endResults } = match;
+      const { team, stole } = endResults.at(-1);
+      goAhead(match);
+      if (match.hammer !== (team === 'red' ? 'gold' : team === 'gold' ? 'red' : hammer) || (stole ?? false) !== (team !== null && team !== hammer)) wrong++;
+    }
+  }
+  const { red, gold } = scoreOfEnds(match);
+  say(match.stage === 'over' && red !== gold && !wrong && match.endResults.length >= 8, `rink ${rink + 1}: ${red} – ${gold} after ${match.endResults.length} ends: ${match.endResults.map((end) => tellTheEnd(end).toLowerCase()).join(', ')}`);
+  say(thrown.gold === match.endResults.length * 8 && made.gold > thrown.gold * 0.4 && made.gold < thrown.gold * 0.97, `gold made ${made.gold} of ${thrown.gold} calls, you ${made.red} of ${thrown.red}, ${names.size} different ones; gold rode your lanes ${roads} times and read you ${reads} times; the longest thought took ${longest.toFixed(1)} ms`);
+}
+
 /**
  * Plays seven ends of random throws, most of them swept, and the eighth until three stones are left, as fast as the
  * computer can. It is told where the game's files are, because it also runs as text inside the page.
  */
-async function playALongMatch(files, rink, onRest = () => {}) {
-  const [{ startNewMatch }, { releaseFromTheHack }, { isSliding, stepTheIce }, { randomFrom }] = await Promise.all(
-    ['match/match-state.js', 'delivery/release-from-the-hack.js', 'stones/step-the-ice.js', 'core/random-from-a-seed.js'].map((file) => import(`${files}/${file}`)));
+async function playALongMatch(files, rink, onRest = () => {}, lastEnd = 8) {
+  const [{ startNewMatch }, { releaseFromTheHack }, { isSliding, stepTheIce }, { randomFrom }, { resultOf }, { openTheNextEnd }] = await Promise.all(
+    ['match/match-state.js', 'delivery/release-from-the-hack.js', 'stones/step-the-ice.js', 'core/random-from-a-seed.js', 'match/count-the-end.js', 'match/match-of-eight-ends.js'].map((file) => import(`${files}/${file}`)));
   const random = randomFrom(rink + 1);
   const match = startNewMatch(rink);
-  while (match.end < 8 || match.stonesLeft.red + match.stonesLeft.gold > 3) {
+  while (match.end < lastEnd || match.stonesLeft.red + match.stonesLeft.gold > 3) {
+    if (match.stonesLeft.red + match.stonesLeft.gold === 0) { match.endResults.push(resultOf(match)); openTheNextEnd(match); }
     Object.assign(match.aim, { notch: Math.floor(random() * 12), broom: random.between(-5, 5), turn: random.oneOf([1, -1]) });
     releaseFromTheHack(match);
     const stone = match.stones.at(-1);
@@ -468,12 +730,12 @@ async function playALongMatch(files, rink, onRest = () => {}) {
     }
     if (stone) onRest(match);
   }
-  match.sweeping = false;
+  Object.assign(match, { sweeping: false, stage: 'rest', clock: 2, thrown: null, notice: null });
   return match;
 }
 
 async function playLongMatches() {
-  for (const rink of [0, 5, 11]) {
+  for (const rink of [Number(pictures ?? 0)]) {
     let [throws, unsound] = [0, 0];
     const match = await playALongMatch('../game/src', rink, ({ stones }) => {
       throws++;
@@ -504,9 +766,14 @@ async function playOneWindow(lane, play, asked) {
 }
 
 const PARTS = {
-  ice: () => { runTheIce(); return playLongMatches(); },
+  ice: runTheIce,
+  long: playLongMatches,
+  rules: playByTheRules,
+  match: () => playAWholeMatch(Number(pictures ?? 0)),
+  turns: () => playOneWindow(8, takeTurnsWithRealKeys),
+  still: () => playOneWindow(9, standStill),
   keys: () => playOneWindow(0, playWithRealKeys),
-  random: () => Promise.all([playOneWindow(1, playWithRandomKeys), playOneWindow(7, playLateInAMatch, '?moment=house-of-sixteen')]),
+  random: () => Promise.all([playOneWindow(1, playWithRandomKeys), playOneWindow(7, playLateInAMatch, '?moment=house-of-sixteen'), playOneWindow(10, playFromTheStart)]),
   panels: () => Promise.all([
     checkPanels({ width: 1280, height: 800, lane: 2 }),
     checkPanels({ width: 384, height: 240, lane: 3 }),

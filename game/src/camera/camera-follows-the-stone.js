@@ -1,4 +1,4 @@
-// The drone: hangs behind the moving stone, drifts after it, closes in slowly and leans a little into the curl.
+// The drone: hangs behind the moving stone, drifts after it, closes in as the stone slows and leans a little into the curl.
 import { PerspectiveCamera } from 'three';
 import { LINES } from '../ice/sheet-measurements.js';
 
@@ -7,14 +7,19 @@ const FAR_AWAY = { behind: 15.5, height: 14.5, ahead: 7.5, lens: 40 };
 const CLOSE_IN = { behind: 11.5, height: 11.5, ahead: 5.0, lens: 34 };
 /** How quickly each thing catches up, per second. */
 const CATCH_UP = { place: 4, zoom: 0.55, roll: 1.6 };
+/** It starts to close in on a stone this slow, in feet per second, and is as close as it gets when that has stopped. */
+const SLOWING = 3;
 /** The drone cuts to a stone farther off than this, in feet: the next delivery, or another match. */
 const TOO_FAR_TO_FLY = 12;
 
 const between = (a, b, share) => a + (b - a) * share;
 const drift = (from, to, rate, seconds) => from + (to - from) * (1 - Math.exp(-rate * seconds));
 
-export function stoneToFollow(match) {
-  return match.stones.find((stone) => stone.live) ?? match.stones.at(-1) ?? { x: LINES.hog, y: 0, vx: 0, vy: 0 };
+/** Between two stones it hangs in front of the house, for the skips to choose. */
+const THE_HOUSE = { x: -11.5, y: 0, vx: SLOWING, vy: 0 };
+
+export function stoneToFollow({ stones, stage, thrown }) {
+  return stones.find((stone) => stone.live) ?? (stage === 'rest' && stones.includes(thrown) ? thrown : THE_HOUSE);
 }
 
 export function createDroneCamera() {
@@ -35,7 +40,8 @@ export function createDroneCamera() {
     update({ match }, seconds, stage, shift = 0) {
       const stone = stoneToFollow(match);
       clock += seconds;
-      const share = Math.min(1, Math.max(0, (stone.x - LINES.hog - 4) / 14));
+      const speed = Math.hypot(stone.vx ?? 0, stone.vy ?? 0);
+      const share = Math.min(1, Math.max(0, (SLOWING - speed) / SLOWING));
       const leaning = Math.max(-1, Math.min(1, (stone.vy ?? 0) * 0.9)) * MOST_ROLL;
       if (mustJump || Math.abs(stone.x - focus.x) > TOO_FAR_TO_FLY) {
         Object.assign(focus, { x: stone.x, y: stone.y * 0.7 });

@@ -1,11 +1,10 @@
 // Sets the eight red and eight gold stones on the ice, wherever the match says they lie.
 import { Color, InstancedMesh, Matrix4 } from 'three';
 import { STONES_EACH, TEAMS } from '../match/match-state.js';
-import { makeTheStone } from './granite-stone-model.js';
 
 const SIXTEEN = STONES_EACH * 2;
 
-export function setOutTheStones({ scene, startSewing }) {
+export function setOutTheStones({ scene, startSewing, makeTheStone }) {
   const { granite, handle } = makeTheStone(startSewing);
   const bodies = new InstancedMesh(granite.shape, granite.material, SIXTEEN);
   const handles = new InstancedMesh(handle.shape, handle.material, SIXTEEN);

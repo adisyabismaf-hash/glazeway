@@ -1,4 +1,4 @@
-// Frost thrown up by the brushes: grains and a little mist that fly off each stroke, fall, and melt where they lie.
+// Frost thrown up by the brushes, and in a ring where two stones touch: grains and a little mist that fly, fall and melt.
 import { BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector2 } from 'three';
 import { STONE } from '../ice/sheet-measurements.js';
 import { randomFrom } from '../core/random-from-a-seed.js';
@@ -6,6 +6,7 @@ import { randomFrom } from '../core/random-from-a-seed.js';
 const GRAINS = 1100;
 const GRAINS_PER_SECOND = 640;
 const ONE_IS_MIST = 0.1;
+const GRAINS_IN_A_TOCK = 46;
 
 const flyingFrost = () => new ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { clock: { value: 0 }, halfHigh: { value: 400 }, stone: { value: new Vector2() } },
@@ -43,6 +44,21 @@ export function throwTheFrost({ scene, renderer, brushes }) {
   let next = 0;
   let owed = 0;
 
+  function throwAGrain(from, fly) {
+    const mist = random() < ONE_IS_MIST;
+    start.setXYZW(next, ...from);
+    fling.setXYZW(next, ...fly, mist ? random.between(0.4, 0.9) : random.between(0.045, 0.12));
+    next = (next + 1) % GRAINS;
+  }
+
+  function ringOfFrost({ x, y, speed }) {
+    for (let i = 0; i < GRAINS_IN_A_TOCK; i++) {
+      const way = random.between(0, 2 * Math.PI);
+      const fast = random.between(1, 2.5 + 0.7 * speed);
+      throwAGrain([x, 0.3, y, clock.value], [Math.cos(way) * fast, random.between(1, 4), Math.sin(way) * fast]);
+    }
+  }
+
   return {
     update({ match }, seconds) {
       const live = match.stones.find((one) => one.live);
@@ -52,13 +68,11 @@ export function throwTheFrost({ scene, renderer, brushes }) {
       owed = brushes.length ? owed + seconds * GRAINS_PER_SECOND : 0;
       for (; owed >= 1; owed--) {
         const { x, y, push, pace } = random.oneOf(brushes);
-        const mist = random() < ONE_IS_MIST;
-        start.setXYZW(next, x + random.between(-0.42, 0.42), 0.06, y + random.between(-0.15, 0.15), clock.value - random() * seconds);
-        fling.setXYZW(next, pace * random.between(0.3, 1.5) + random.between(-1, 2), random.between(0.6, 4), push * random.between(0.5, 7) + random.between(-1.2, 1.2), mist ? random.between(0.4, 0.9) : random.between(0.045, 0.12));
-        next = (next + 1) % GRAINS;
+        throwAGrain([x + random.between(-0.42, 0.42), 0.06, y + random.between(-0.15, 0.15), clock.value - random() * seconds],
+          [pace * random.between(0.3, 1.5) + random.between(-1, 2), random.between(0.6, 4), push * random.between(0.5, 7) + random.between(-1.2, 1.2)]);
       }
-      start.needsUpdate = brushes.length > 0;
-      fling.needsUpdate = brushes.length > 0;
+      start.needsUpdate = fling.needsUpdate = brushes.length > 0 || match.tocks.length > 0;
+      match.tocks.splice(0).forEach(ringOfFrost);
     },
   };
 }

@@ -91,12 +91,14 @@ function headOfTheBroom(stone, trim) {
   return head.finish();
 }
 
+/** A team has two jackets, for the lead and the second; the skip wears the lead's with other words on it. */
 const wardrobes = new Map();
-function wardrobeOf(team) {
-  if (!wardrobes.has(team)) {
+function wardrobeOf(team, isSkip) {
+  const name = `${team} ${isSkip}`;
+  if (!wardrobes.has(name)) {
     const colours = TEAMS[team];
-    wardrobes.set(team, {
-      cloth: new MeshStandardMaterial({ map: printTheJacket(team), vertexColors: true, roughness: 0.78, envMapIntensity: 0.55 }),
+    wardrobes.set(name, {
+      cloth: new MeshStandardMaterial({ map: printTheJacket(team, isSkip), vertexColors: true, roughness: 0.78, envMapIntensity: 0.55 }),
       bodies: { lead: sewTheBody(colours, JACKET.back.lead), second: sewTheBody(colours, JACKET.back.second) },
       upperArm: sewALimb(BONES.upperArm, [0.27, 0.22], JACKET.upperSleeve, 3).finish(),
       foreArm: sewTheForeArm(),
@@ -105,7 +107,7 @@ function wardrobeOf(team) {
       broom: carveTheBroom(colours),
     });
   }
-  return wardrobes.get(team);
+  return wardrobes.get(name);
 }
 
 /** Where a joint between two bones goes, bent towards the way given. */
@@ -130,9 +132,10 @@ function layLimb(limb, from, to, toes) {
   limb.quaternion.setFromRotationMatrix(frame.makeBasis(front, up, side));
 }
 
-/** place is what the back of the jacket says, lead or second; hand is 1 for a broom held to the right of the body and -1 for the left. */
+/** place is what the back of the jacket says, lead, second or skip; hand is 1 for a broom held to the right of the body and -1 for the left. */
 export function dressACurler(team, place, hand = 1) {
-  const clothes = wardrobeOf(team);
+  const isSkip = place === 'skip';
+  const clothes = wardrobeOf(team, isSkip);
   const curler = new Group();
   const wear = (shape) => {
     const part = new Mesh(shape, clothes.cloth);
@@ -141,7 +144,7 @@ export function dressACurler(team, place, hand = 1) {
     curler.add(part);
     return part;
   };
-  const body = wear(clothes.bodies[place]);
+  const body = wear(clothes.bodies[isSkip ? 'lead' : place]);
   const arms = [1, -1].map((side) => ({ side, upper: wear(clothes.upperArm), fore: wear(clothes.foreArm) }));
   const legs = [1, -1].map((side) => ({ side, thigh: wear(clothes.thigh), shin: wear(clothes.shin) }));
   const shaft = wear(clothes.broom.shaft);

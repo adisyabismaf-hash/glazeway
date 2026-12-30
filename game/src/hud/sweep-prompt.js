@@ -2,13 +2,17 @@
 import { writeOutlined } from './outlined-text.js';
 import { drawPill } from './translucent-pill.js';
 import { stoneToSweep } from '../stones/step-the-ice.js';
+import { TEAMS } from '../match/match-state.js';
 import { waysAhead } from '../sweep/sweep-scrub-feel.js';
 
 export function drawSweepPrompt(view, { match }) {
-  if (!stoneToSweep(match) || !match.ahead) return;
+  const stone = stoneToSweep(match);
+  if (!stone || !match.ahead) return;
   const { sweeping, ahead: { farther, straighter } } = match;
   const change = `${Math.max(0, farther).toFixed(1)} FT FARTHER, ${straighter.toFixed(1)} FT STRAIGHTER`;
-  const parts = sweeping ? [{ text: 'SWEEPING:' }, { text: change, before: 12 }] : [{ text: 'HOLD SPACE', colour: '#ffd98a' }, { text: 'TO SWEEP', before: 10 }];
+  const isGold = stone.team === 'gold';
+  const waiting = isGold ? [{ text: 'GOLD LETS IT CURL', colour: TEAMS.gold.words }] : [{ text: 'HOLD SPACE', colour: '#ffd98a' }, { text: 'TO SWEEP', before: 10 }];
+  const parts = sweeping ? [{ text: isGold ? 'GOLD SWEEPS:' : 'SWEEPING:' }, { text: change, before: 12 }] : waiting;
   const legend = waysAhead(match).map(({ text, colour }) => ({ text, colour }));
   drawPill(view, 'sweep prompt', [{ size: 34, face: 'display', parts }, { size: 21, gap: 26, parts: legend }], { x: view.width / 2, y: view.height - 92, glass: sweeping ? 'amber' : 'plain', minWidth: 380 });
 }

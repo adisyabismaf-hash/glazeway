@@ -15,7 +15,7 @@ async function untilItAnswers(url) {
 }
 
 const KEYS = { Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowRight: ['ArrowRight', 39], ArrowDown: ['ArrowDown', 40] };
-const keyFacts = (code) => KEYS[code] ?? [code.replace('Key', '').toLowerCase(), code.replace('Key', '').charCodeAt(0)];
+const keyFacts = (code) => KEYS[code] ?? (code.startsWith('Digit') ? [code.at(-1), code.charCodeAt(5)] : [code.replace('Key', '').toLowerCase(), code.replace('Key', '').charCodeAt(0)]);
 
 /**
  * Runs play(tab) in a fresh window of the given size, then closes everything this function started.

@@ -2,10 +2,8 @@
 // The paint is worked out from the feet, not from a picture, so every line stays sharp from any camera.
 import { Mesh, MeshPhysicalMaterial, PlaneGeometry } from 'three';
 import { SHEET, TEE_TO_TEE } from './sheet-measurements.js';
-import { iceTextureShader } from './pebble-cracks-and-bubbles.js';
 import { houseShader, houseUniforms } from './house-rings-under-the-ice.js';
 import { lineShader, lineUniforms } from './hog-tee-and-back-lines.js';
-import { lampShader, mirrorTheLamps } from './lamp-reflections-on-ice.js';
 import { glazeShader } from '../sweep/brush-trail-lays-a-glaze-lane.js';
 
 /** How much of the pebble's lean the polish and the mirrored lamps follow; with all of it every droplet would sparkle on its own. */
@@ -14,7 +12,7 @@ const PEBBLE_IN_REFLECTIONS = 0.42;
 /** The paint lies this many feet under the surface, so it shifts a little as the drone moves. */
 const PAINT_DEPTH = 0.09;
 
-const iceShader = /* glsl */`
+const iceShaderWith = (iceTextureShader, lampShader) => /* glsl */`
   varying vec3 feet;
   ${iceTextureShader}
   ${houseShader}
@@ -48,7 +46,7 @@ const iceShader = /* glsl */`
   }
 `;
 
-export function layTheSheet({ scene, lamps, iceTextures, lampUniforms, glazeUniforms }) {
+export function layTheSheet({ scene, lamps, iceTextures, iceTextureShader, lampUniforms, lampShader, mirrorTheLamps, glazeUniforms }) {
   const uniforms = { ...iceTextures, ...houseUniforms(), ...lineUniforms(), ...lampUniforms, ...glazeUniforms };
   const ice = new MeshPhysicalMaterial({ roughness: 0.32, ior: 1.85, clearcoat: 1, clearcoatRoughness: 0.15, envMapIntensity: 1.25 });
 
@@ -58,7 +56,7 @@ export function layTheSheet({ scene, lamps, iceTextures, lampUniforms, glazeUnif
       .replace('#include <common>', '#include <common>\nvarying vec3 feet;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nfeet = (modelMatrix * vec4(position, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${iceShader}`)
+      .replace('#include <common>', `#include <common>\n${iceShaderWith(iceTextureShader, lampShader)}`)
       .replace('#include <color_fragment>', /* glsl */`
         vec3 toEye = wayToTheEye();
         vec2 slant = toEye.xz / toEye.y;

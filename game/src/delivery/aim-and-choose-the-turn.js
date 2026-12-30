@@ -52,7 +52,8 @@ export function markTheLine({ scene }) {
 
   return {
     update({ match }) {
-      const stone = match.stones.find(({ live }) => live) ?? (isSliding(match) ? null : stoneInHand(match));
+      const isAiming = match.stage === 'aim' || (match.stage === 'call' && match.call);
+      const stone = match.stones.find(({ live }) => live) ?? (isAiming && !isSliding(match) ? stoneInHand(match) : null);
       match.ahead = stone?.team ? predictBothWays(match, stone) : null;
       drawTheCurl(match.ahead?.curl);
       drawAsThrown(stone?.lane && stoneToSweep(match) ? match.ahead.thrown : null);

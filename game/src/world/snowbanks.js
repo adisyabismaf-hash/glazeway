@@ -1,8 +1,8 @@
 // Snow heaped along the sheet: a low bank against the boards, a trodden path where people stand, and drifts behind it.
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, Sphere, Vector3 } from 'three';
 import { SHEET } from '../ice/sheet-measurements.js';
-import { iceTextureShader } from '../ice/pebble-cracks-and-bubbles.js';
-import { lampShader } from '../ice/lamp-reflections-on-ice.js';
+import { iceTextureShader } from '../picture/pebble-cracks-and-bubbles.js';
+import { lampShader } from '../picture/lamp-reflections-on-ice.js';
 
 const ROWS_IN_A_STRETCH = 40;
 const BOARD = 0.26;

@@ -13,3 +13,9 @@ export function weightAt(notch) {
   const { name, stops, touch } = WEIGHTS[Math.floor(notch / 3)];
   return { name, label: TOUCHES[notch % 3] + name, stops: stops + touch * ((notch % 3) - 1) };
 }
+
+/** The hardest notch that will not run past this spot: the brushes can carry a stone on, but nothing holds it back. */
+export function notchFor(stops) {
+  const all = Array.from({ length: NOTCHES }, (_, notch) => notch);
+  return all.findLast((notch) => weightAt(notch).stops <= stops + 0.4) ?? 0;
+}

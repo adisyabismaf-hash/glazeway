@@ -11,7 +11,7 @@ function meet(a, b, onTock) {
   const [vx, vy] = [b.vx - a.vx, b.vy - a.vy];
   const closing = x * vx + y * vy;
   const inside = x * x + y * y - TOUCHING ** 2;
-  if (inside >= 0 || closing >= 0) return;
+  if (inside >= 0 || closing >= 0) return false;
   /** Back to the instant they touched, so the angle is exact, and forward again. */
   const square = vx * vx + vy * vy;
   const ago = (closing + Math.sqrt(closing * closing - square * inside)) / square;
@@ -27,11 +27,16 @@ function meet(a, b, onTock) {
     stone.touched = true;
   }
   onTock?.({ x: a.x + nx * STONE.radius, y: a.y + ny * STONE.radius, speed: hit });
+  return true;
 }
 
 /** onTock({ x, y, speed }) hears every touch, for the sound and the frost. */
 export function collideStones(stones, onTock) {
-  for (let pass = 0; pass < PASSES; pass++) {
-    stones.forEach((a, i) => { for (const b of stones.slice(i + 1)) if (Math.abs(b.x - a.x) < TOUCHING) meet(a, b, onTock); });
+  let haveMet = true;
+  for (let pass = 0; haveMet && pass < PASSES; pass++) {
+    haveMet = false;
+    for (let i = 0; i < stones.length; i++) {
+      for (let j = i + 1; j < stones.length; j++) if (Math.abs(stones[j].x - stones[i].x) < TOUCHING && meet(stones[i], stones[j], onTock)) haveMet = true;
+    }
   }
 }
