@@ -4,6 +4,7 @@ import { setTheWeight } from '../delivery/weight-meter.js';
 import { keepClear } from '../hud/hud-budget.js';
 import { takeTheCall } from '../hud/call-pill.js';
 import { STONE } from '../ice/sheet-measurements.js';
+import { winnerOf } from '../match/count-the-end.js';
 import { goAhead, playOn } from '../match/match-of-eight-ends.js';
 import { whereTheSkipStands } from '../rival/rival-skip-sets-the-broom.js';
 import { playTheStone } from '../sound/stone-brush-and-crowd-sounds.js';
@@ -19,7 +20,7 @@ const SKIP = { long: 1.3, wide: 1.3, high: 4.2 };
 const LINE = { long: 0.35, wide: 0.35, high: 0 };
 
 /** No words are written over a stone, the sweepers, the gold skip, or the lines that show where the stone goes. */
-function keepTheIceInView({ spotOf }, match) {
+export function keepTheIceInView({ spotOf }, match) {
   const both = [-1, 1];
   const corners = (x, y, { long, wide, high }) => both.flatMap((a) => both.flatMap((b) => [0, high].map((up) => spotOf({ x: x + a * long, y: y + b * wide, up }))));
   for (const { x, y } of match.stones) keepClear(corners(x, y, { long: STONE.radius, wide: STONE.radius, high: STONE.handleTop }));
@@ -38,7 +39,7 @@ export function createMatchScreen(hudPanels) {
       game.still = false;
       if (code === 'Escape' || code === 'KeyP') goTo('pause');
       if (code === 'KeyC') game.view = game.view === 'judge' ? 'drone' : 'judge';
-      if (code === 'Enter' && goAhead(game.match)) goTo('rinks');
+      if (code === 'Enter' && goAhead(game.match)) return goTo(winnerOf(game.match) === 'red' ? 'win' : 'loss');
       if (game.match.stage !== 'aim') return;
       chooseTheTurn(game.match, code);
       setTheWeight(game.match, code);

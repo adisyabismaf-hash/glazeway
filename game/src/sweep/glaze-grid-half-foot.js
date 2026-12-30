@@ -38,11 +38,11 @@ export function glazeAt({ cells, lanes }, { x, y }) {
 }
 
 /** Lays one column of a lane: new glaze inside its edges, whatever was there before. */
-function polishAcross({ cells, edges }, column, middle, strokes, { id, kind }) {
-  const far = LANE_HALF_WIDTH + BESIDE;
+function polishAcross({ cells, edges }, column, middle, strokes, { id, kind, half = LANE_HALF_WIDTH }) {
+  const far = half + BESIDE;
   for (let row = rowAt(middle - far); row <= rowAt(middle + far); row++) {
     const at = (row * ALONG + column) * 4;
-    const outside = Math.abs((row + 0.5) * CELL - SHEET.halfWidth - middle) - LANE_HALF_WIDTH;
+    const outside = Math.abs((row + 0.5) * CELL - SHEET.halfWidth - middle) - half;
     const [mine, other] = [at + kind - 1, at + 2 - kind];
     const closerToAnother = outside > Math.min(edges[mine], edges[other]) && cells[at + 3] !== id;
     edges[mine] = Math.min(edges[mine], outside);
@@ -51,6 +51,24 @@ function polishAcross({ cells, edges }, column, middle, strokes, { id, kind }) {
     edges.set([middle, strokes], at + 2);
     cells.set([outside > 0 ? -kind : kind, 1, 1, id], at);
   }
+}
+
+/** The same lanes on a fresh sheet, this many feet wide to each side and the last one on top, each whole from its first stroke to its last. */
+export function layAgain(lanes, half) {
+  const glaze = createGlazeGrid();
+  glaze.lanes = lanes.map((lane, i) => ({ ...lane, id: i + 1, half }));
+  for (const lane of glaze.lanes) {
+    const whole = [];
+    for (const next of lane.path) {
+      for (let last = whole.at(-1); last && last.column < next.column - 1; last = whole.at(-1)) {
+        whole.push({ column: last.column + 1, x: last.x + CELL, y: last.y + (next.y - last.y) / (next.column - last.column) });
+      }
+      whole.push(next);
+    }
+    whole.forEach(({ column, y }, i) => polishAcross(glaze, column, y, i * 0.25, lane));
+    lane.path = whole;
+  }
+  return glaze;
 }
 
 /** The brushes run ahead of the stone and glaze the ice it is about to reach. */

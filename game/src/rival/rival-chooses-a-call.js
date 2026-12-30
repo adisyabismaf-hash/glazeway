@@ -1,5 +1,6 @@
 // Tries the calls on the ice as it is and picks the best. Your own skip thinks the same way, for the three calls you are offered.
 import { readTheIce, SHOT_CALLS } from '../calls/forty-eight-shot-calls.js';
+import { isMade } from '../calls/judge-the-shot.js';
 import { randomFrom } from '../core/random-from-a-seed.js';
 import { releaseFromTheHack, stoneInHand } from '../delivery/release-from-the-hack.js';
 import { notchFor, WEIGHTS } from '../delivery/weight-names.js';
@@ -20,6 +21,8 @@ export const BREATH = 200;
 const TASTE = 0.3;
 /** Gold says that it reads you only when it follows your habit for more feet than this. */
 const LONG_RIDE = 24;
+/** A call that would not do what its name says costs this many points, however well the stones happen to lie after it. */
+const A_FLUKE = 1;
 
 /** Works back from the spot to the throw: a few tries, each put right by how far the last one was off. */
 function* aimAt(match, { spot, weight, stopsThere }, turn) {
@@ -38,14 +41,17 @@ function* aimAt(match, { spot, weight, stopsThere }, turn) {
   return Math.abs(aim.broom) <= WIDEST ? { aim, path } : null;
 }
 
-/** Plays the throw out on a copy of the ice. */
-function* playItOut(match, aim) {
-  const trial = { ...match, stones: match.stones.map((stone) => ({ ...stone })), stonesLeft: { ...match.stonesLeft }, aim, sweeping: false };
+/** Plays the throw out on a copy of the ice, and sees whether the call is made. */
+function* playItOut(match, aim, call) {
+  const copies = new Map(match.stones.map((stone) => [stone, { ...stone }]));
+  const { spot } = call;
+  const trial = { ...match, stones: [...copies.values()], stonesLeft: { ...match.stonesLeft }, aim, sweeping: false };
   releaseFromTheHack(trial);
   for (let step = 1; isSliding(trial); step++) {
     stepTheIce(trial, 1 / 60);
     if (step % BREATH === 0) yield;
   }
+  trial.isMade = isMade({ ...call, spot: { ...spot, hit: copies.get(spot.hit), wants: copies.get(spot.wants) } }, trial.thrown, trial.stones);
   return trial;
 }
 
@@ -94,8 +100,8 @@ export function* planTheCalls(match, team) {
       const road = laneRidden(match, thrown.path, team);
       const playsTo = road?.lane ?? (shot.name === 'BLOCK THE LANE' ? ice.lane : null);
       const reads = Boolean(habit && playsTo) && sideOf(playsTo) === habit.side && (!road || road.feet > LONG_RIDE);
-      const lie = yield* playItOut(match, thrown.aim);
-      const worth = worthOfTheLie(lie, team) + worthOfARoad(road, isLast) + (reads ? 0.25 : 0) + TASTE * taste();
+      const lie = yield* playItOut(match, thrown.aim, call);
+      const worth = worthOfTheLie(lie, team) - (lie.isMade ? 0 : A_FLUKE) + worthOfARoad(road, isLast) + (reads ? 0.25 : 0) + TASTE * taste();
       weighed.push({ ...call, aim: thrown.aim, road, reads: reads ? habit : null, worth });
     }
   }

@@ -14,7 +14,7 @@ export function missOf({ spot, stopsThere }, path) {
   return Math.abs(yOn(path, spot.hit.x) - spot.y) + 3 * Math.max(0, spot.hit.x - end.x) + (stopsThere ? 0.1 * Math.abs(end.x - spot.x) : 0);
 }
 
-function isMade({ spot, weight, stopsThere }, thrown, stones) {
+export function isMade({ spot, weight, stopsThere }, thrown, stones) {
   if (!spot.hit) return stopsThere ? stones.includes(thrown) && apart(thrown, spot) < CLOSE[weight] : !thrown.touched;
   const target = spot.wants ?? spot.hit;
   return !stones.includes(target) || (stopsThere && apart(target, spot.from) > MOVED);

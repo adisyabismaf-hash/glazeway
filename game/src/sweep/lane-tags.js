@@ -30,10 +30,10 @@ function whoseRoad({ team }, { hammer, stonesLeft: { red, gold } }, rider, isNex
 }
 
 /** The spots of a lane that no newer sweep has taken. */
-const openStretch = ({ glaze }, lane) => lane.path.filter((spot, i) => i % 2 === 0 && glazeAt(glaze, spot).lane === lane);
+export const openStretch = ({ glaze }, lane) => lane.path.filter((spot, i) => i % 2 === 0 && glazeAt(glaze, spot).lane === lane);
 
 /** Some of the spots in the picture: the one the tag stood on last, then from the middle outwards. */
-function fromTheMiddle(spots, tagAt, { width, height }, most) {
+export function fromTheMiddle(spots, tagAt, { width, height }, most) {
   const seen = spots.filter(({ x, y }) => x > 0 && x < width && y > 0 && y < height);
   const far = (spot, i) => (spot.at === tagAt ? -1 : Math.abs(i - (seen.length - 1) / 2));
   const every = Math.ceil(seen.length / most);

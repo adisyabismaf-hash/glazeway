@@ -16,13 +16,11 @@ import { drawCallPill, drawYourThreeCalls } from './hud/call-pill.js';
 import { createDroneCamera } from './camera/camera-follows-the-stone.js';
 import { createJudgeCamera } from './camera/judge-camera-from-above.js';
 import { drawTheCameraName } from './camera/slow-motion-near-the-tee.js';
-// Section 5 fills the files that are only named here; each of them holds its place in the order already.
+import { drawTheEndSummary } from './screens/end-summary-screen.js';
+import { lossScreen, winScreen } from './screens/win-and-loss-screens.js';
+// These two are only named here; they hold their place in the order for a later version.
 import './rival/rival-teams.js';
-import './match/turning-point.js';
 import './match/winter-league.js';
-import './art/glaze-map-artefact.js';
-import './screens/end-summary-screen.js';
-import './screens/win-and-loss-screens.js';
 import { drawStonesLeft } from './hud/stones-left-markers.js';
 import { drawKeyHints, drawSweepPrompt } from './hud/sweep-prompt.js';
 import { loadTheLettering } from './hud/outlined-text.js';
@@ -53,7 +51,7 @@ const fromTheIceUp = [
 ];
 /** The words on the ice come last and in order of importance: each finds its place in the room that those before it leave. */
 const hudPanels = [
-  drawScoreboard, drawStonesLeft, drawCallPill, drawRivalReadsYou, drawTheDelivery, drawSweepPrompt, drawTheCameraName, drawKeyHints, drawYourThreeCalls, numberTheCountingStones,
+  drawScoreboard, drawStonesLeft, drawCallPill, drawRivalReadsYou, drawTheDelivery, drawTheEndSummary, drawSweepPrompt, drawTheCameraName, drawKeyHints, drawYourThreeCalls, numberTheCountingStones,
   tagTheLaneRidden, nameTheWays, tagTheBrushTrail, nameTheWayAsThrown, tagTheOtherLanes,
 ];
 
@@ -73,6 +71,8 @@ async function openTheGame(context) {
     help: howToPlayScreen,
     match: matchScreen,
     pause: createPauseScreen(matchScreen),
+    win: winScreen,
+    loss: lossScreen,
   });
 
   /** A picture that stands still must not change its fineness halfway. */

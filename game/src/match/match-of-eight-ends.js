@@ -7,6 +7,7 @@ import { releaseFromTheHack } from '../delivery/release-from-the-hack.js';
 import { BREATH, planTheCalls, thinkOn } from '../rival/rival-chooses-a-call.js';
 import { goldSweeps } from '../rival/rival-decides-to-sweep.js';
 import { deliverForGold } from '../rival/rival-delivers-a-stone.js';
+import { laneRidden } from '../rival/rival-rides-your-lane.js';
 import { isSliding, stepTheIce } from '../stones/step-the-ice.js';
 import { fadeTheGlaze } from '../sweep/glaze-fades-each-end.js';
 import { resultOf, scoreOfEnds } from './count-the-end.js';
@@ -21,12 +22,16 @@ function enter(match, stage) {
   Object.assign(match, { stage, clock: 0, thinking: null });
   if (stage === 'aim') Object.assign(match, { aim: { ...match.redAim }, call: null, offers: [], thinking: planTheCalls(match, 'red') });
   if (stage === 'call') Object.assign(match, { redAim: { ...match.aim }, call: null, notice: null, thinking: planTheCalls(match, 'gold') });
-  if (stage === 'slide' && match.thrown?.team === 'red' && whoThrowsNext(match)) match.thinking = lookAhead(match);
+  if (stage !== 'slide' || !match.thrown) return;
+  match.thrown.rode = laneRidden(match, match.thrown.asThrown ?? [], match.thrown.team)?.lane;
+  if (match.thrown.team === 'red' && whoThrowsNext(match)) match.thinking = lookAhead(match);
 }
 
 /** The gold skip looks one stone ahead: to the ice as it will lie after yours, if nobody sweeps it. */
 function* lookAhead(match) {
-  const later = { ...match, stones: match.stones.map((stone) => ({ ...stone })), sweeping: false };
+  const copies = new Map(match.stones.map((stone) => [stone, { ...stone }]));
+  const before = match.before.map((one) => ({ ...one, stone: copies.get(one.stone) }));
+  const later = { ...match, stones: [...copies.values()], before, sweeping: false };
   for (let step = 1; isSliding(later); step++) {
     stepTheIce(later, 1 / 60);
     if (step % BREATH === 0) yield;

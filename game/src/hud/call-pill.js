@@ -15,16 +15,24 @@ export function goldsCall(match) {
   return match.thrown?.team === 'gold' ? match.call : match.plan;
 }
 
-export function drawCallPill(view, { match }) {
+/** From the drone the gold skip stands high in the middle of the picture, so there the pill is narrow and hangs at the right edge. From above it makes room for what gold has read. */
+export function drawCallPill(view, { match, view: camera }) {
   const call = goldsCall(match);
   if (!call) return;
   const { stonesLeft: { red, gold }, stage } = match;
   const isLast = red === 0 && gold === (stage === 'call' || call === match.plan ? 1 : 0);
   const road = call.road && { text: tellTheRoad('gold', call.road.lane.team, isLast), colour: TEAMS.red.words };
+  const who = { text: call === match.plan ? 'GOLD SKIP CALLS NEXT' : 'GOLD SKIP CALLS', colour: TEAMS.gold.words };
+  const how = [{ text: `${call.weight} WEIGHT` }, { text: tellTheTurn(call.aim) }];
+  if (camera === 'drone') {
+    const lines = [{ size: 26, face: 'display', ...who }, { size: 28, face: 'display', text: call.name }, { size: 19, gap: 20, parts: how }, road && { size: 19, ...road }];
+    drawPill(view, 'gold skip calls', lines.filter(Boolean), { x: view.width - 16, y: 130, align: 'right' });
+    return;
+  }
   drawPill(view, 'gold skip calls', [
-    { size: 34, face: 'display', parts: [{ text: call === match.plan ? 'GOLD SKIP CALLS NEXT' : 'GOLD SKIP CALLS', colour: TEAMS.gold.words }, { text: call.name, before: 14 }] },
-    { size: 21, gap: 24, parts: [{ text: `${call.weight} WEIGHT` }, { text: tellTheTurn(call.aim) }, road].filter(Boolean) },
-  ], { x: view.width / 2, y: 110 });
+    { size: 34, face: 'display', parts: [who, { text: call.name, before: 14 }] },
+    { size: 21, gap: 24, parts: [...how, road].filter(Boolean) },
+  ], { x: view.width / 2 - (call.reads ? 70 : 0), y: 110 });
 }
 
 /** 1, 2 and 3 set your broom, turn and weight as your skip calls it. You can still change all three. */

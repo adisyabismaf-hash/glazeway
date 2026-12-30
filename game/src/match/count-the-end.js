@@ -12,10 +12,11 @@ export function countTheEnd(stones) {
   return { team, points: counting.length, counting };
 }
 
-/** A steal is a score without the hammer. */
+/** A steal is a score without the hammer. lane is the one that a stone which counts rode to its place, or else the one swept for it. */
 export function resultOf(match) {
-  const { team, points } = countTheEnd(match.stones);
-  return { team, points, stole: team !== null && team !== match.hammer };
+  const { team, points, counting } = countTheEnd(match.stones);
+  const lane = counting.find(({ rode }) => rode)?.rode ?? counting.find((stone) => stone.lane)?.lane ?? null;
+  return { team, points, stole: team !== null && team !== match.hammer, hammer: match.hammer, lane };
 }
 
 export function scoreOfEnds({ endResults }) {
@@ -26,4 +27,15 @@ export function scoreOfEnds({ endResults }) {
 
 export function tellTheEnd({ team, points, stole }) {
   return team ? `${team.toUpperCase()} ${stole ? 'STEALS' : 'SCORES'} ${points}` : 'BLANK END';
+}
+
+export function winnerOf(match) {
+  const { red, gold } = scoreOfEnds(match);
+  return red > gold ? 'red' : 'gold';
+}
+
+/** The last end and the match in one line: GOLD STEALS 2 · WINS 6 – 4. */
+export function tellTheMatch(match) {
+  const [last, winner, score] = [match.endResults.at(-1), winnerOf(match), Object.values(scoreOfEnds(match))];
+  return `${tellTheEnd(last)} · ${last.team === winner ? '' : `${winner.toUpperCase()} `}WINS ${Math.max(...score)} – ${Math.min(...score)}`;
 }

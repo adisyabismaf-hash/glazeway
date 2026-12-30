@@ -1,7 +1,8 @@
 // The scoreboard: which end it is, who holds the hammer, the score, and what each end gave.
 import { countTheEnd, scoreOfEnds } from '../match/count-the-end.js';
 import { TEAMS } from '../match/match-state.js';
-import { writeBeside } from './outlined-text.js';
+import { claimHudSpace } from './hud-budget.js';
+import { writeBeside, writeOutlined } from './outlined-text.js';
 import { drawPill } from './translucent-pill.js';
 
 const QUIET = '#b9d4e6';
@@ -34,6 +35,27 @@ export function drawScoreboard(view, { match }) {
     },
     { size: 21, face: 'label', gap: 17, parts: perEndMarks(match) },
   ], { x: view.width / 2, y: 14 });
+}
+
+/** The board after a match, as a club hangs it: a row for each team, a column for each end, a dot by whoever had the hammer, and what the hammer was worth. */
+export function drawTheLineScore(view, { endResults }, { x, y }) {
+  const [names, column, row] = [86, 38, 25];
+  const width = names + endResults.length * column + 84;
+  const write = (text, across, down, colour, more) => writeOutlined(view, text, x + across, y + down * row, { size: 25, align: 'center', colour, ...more });
+  const count = (test) => endResults.filter(test).length;
+  const score = scoreOfEnds({ endResults });
+  write('END', 0, 0, QUIET, { align: 'left' });
+  write('SCORE', width - 34, 0, QUIET);
+  endResults.forEach((result, i) => write(`${i + 1}`, names + (i + 0.5) * column, 0, QUIET));
+  const worth = ['red', 'gold'].map((team, i) => {
+    const { name, words } = TEAMS[team];
+    write(name, 0, i + 1, words, { align: 'left' });
+    write(`${score[team]}`, width - 34, i + 1, words, { size: 29, face: 'display' });
+    endResults.forEach((result, end) => write(`${result.team === team ? result.points : 0}${result.hammer === team ? '•' : ''}`, names + (end + 0.5) * column, i + 1, result.team === team ? words : QUIET));
+    return `${name} SCORED ${count((end) => end.hammer === team && end.team === team)} OF ${count((end) => end.hammer === team)}, STOLE ${count((end) => end.stole && end.team === team)}`;
+  });
+  write(`• HAMMER: ${worth.join('   ')}`, 0, 3.1, QUIET, { size: 21, align: 'left', name: 'hammer stats' });
+  claimHudSpace('line score', { x, y: y - row / 2, width, height: row * 3 });
 }
 
 /** When an end is over the stones that count are numbered, the nearest to the button first. */
