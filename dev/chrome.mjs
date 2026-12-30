@@ -94,7 +94,8 @@ export async function withGame({ width, height, lane = 0, asked = '', chromeFlag
         }
         throw new Error(`the game never drew its first screen: ${complaints.join(' | ') || 'and it did not say why'}`);
       },
-      async picture() { return Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64'); },
+      /** A PNG, or with a quality from 1 to 100 a JPEG. */
+      async picture(quality) { return Buffer.from((await ask('Page.captureScreenshot', quality ? { format: 'jpeg', quality } : { format: 'png' })).data, 'base64'); },
     };
     for (const domain of ['Runtime', 'Log', 'Network', 'Page']) await ask(`${domain}.enable`);
     await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });

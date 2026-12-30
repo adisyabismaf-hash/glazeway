@@ -9,18 +9,15 @@ import { drawScoreboard, numberTheCountingStones } from './hud/scoreboard-end-ha
 import { sendInTheSweepers } from './sweep/sweepers-follow-the-stone.js';
 import { throwTheFrost } from './sweep/frost-spray.js';
 import { nameTheWayAsThrown, nameTheWays, showTheSweepScrub } from './sweep/sweep-scrub-feel.js';
-import { tagTheBrushTrail, tagTheLaneRidden, tagTheOtherLanes } from './sweep/lane-tags.js';
+import { lightTheHammerRoad, tagTheBrushTrail, tagTheLaneRidden, tagTheOtherLanes } from './sweep/lane-tags.js';
 import { placeTheRivalBroom } from './rival/rival-skip-sets-the-broom.js';
 import { drawRivalReadsYou } from './rival/rival-reads-your-sweeping.js';
-import { drawCallPill, drawYourThreeCalls } from './hud/call-pill.js';
+import { drawCallPill, drawYourThreeCalls, keepYourCallsUp } from './hud/call-pill.js';
 import { createDroneCamera } from './camera/camera-follows-the-stone.js';
 import { createJudgeCamera } from './camera/judge-camera-from-above.js';
 import { drawTheCameraName } from './camera/slow-motion-near-the-tee.js';
 import { drawTheEndSummary } from './screens/end-summary-screen.js';
 import { lossScreen, winScreen } from './screens/win-and-loss-screens.js';
-// These two are only named here; they hold their place in the order for a later version.
-import './rival/rival-teams.js';
-import './match/winter-league.js';
 import { drawStonesLeft } from './hud/stones-left-markers.js';
 import { drawKeyHints, drawSweepPrompt } from './hud/sweep-prompt.js';
 import { loadTheLettering } from './hud/outlined-text.js';
@@ -34,25 +31,27 @@ import { createPauseScreen } from './screens/pause-screen.js';
 import { createScreenSwitch } from './screens/screen-switch.js';
 import { listenToKeyboardAndMouse } from './core/keyboard-and-mouse.js';
 import { stageAMoment } from './core/staged-moments.js';
-import { runFrameLoop } from './core/frame-loop.js';
+import { fitStageToWindow, runFrameLoop } from './core/frame-loop.js';
 import { buildTheRink } from './world/rink-built-from-the-ice-up.js';
 import { hangTheLanterns } from './world/lantern-boards.js';
 import { lightTheBraziers } from './world/braziers.js';
 import { gatherTheCrowd } from './world/crowd-seen-from-above.js';
+import { gatherTheWinners } from './world/players-seen-from-above.js';
 import { heapTheSnow } from './world/snowbanks.js';
 import { plantTheFirs } from './world/snowy-firs.js';
 import { lightTheRink } from './world/time-of-day.js';
 import { createPainter } from './picture/painter-and-quality-tiers.js';
+import { takeAShot } from './picture/four-shots.js';
 import { openWebGL2 } from './picture/webgl2-check.js';
 
 const fromTheIceUp = [
   layTheSheet, markTheLine, layTheBrushTrail, setOutTheStones, sendInTheSweepers, throwTheFrost, showTheSweepScrub, placeTheRivalBroom,
-  hangTheLanterns, lightTheBraziers, gatherTheCrowd, heapTheSnow, plantTheFirs, lightTheRink,
+  hangTheLanterns, lightTheBraziers, gatherTheCrowd, gatherTheWinners, heapTheSnow, plantTheFirs, lightTheRink,
 ];
 /** The words on the ice come last and in order of importance: each finds its place in the room that those before it leave. */
 const hudPanels = [
-  drawScoreboard, drawStonesLeft, drawCallPill, drawRivalReadsYou, drawTheDelivery, drawTheEndSummary, drawSweepPrompt, drawTheCameraName, drawKeyHints, drawYourThreeCalls, numberTheCountingStones,
-  tagTheLaneRidden, nameTheWays, tagTheBrushTrail, nameTheWayAsThrown, tagTheOtherLanes,
+  lightTheHammerRoad, drawScoreboard, drawStonesLeft, drawCallPill, drawRivalReadsYou, drawTheDelivery, drawTheEndSummary, drawSweepPrompt, drawTheCameraName, drawKeyHints, drawYourThreeCalls, numberTheCountingStones,
+  tagTheLaneRidden, nameTheWays, tagTheBrushTrail, keepYourCallsUp, nameTheWayAsThrown, tagTheOtherLanes,
 ];
 
 async function openTheGame(context) {
@@ -62,9 +61,10 @@ async function openTheGame(context) {
   const asked = new URLSearchParams(location.search);
   const game = { input, rinkIndex: 0, view: 'judge', match: startNewMatch(0), backdrop: stageAMoment('house-of-sixteen', startNewMatch(0)) };
 
+  const shot = asked.has('shot') ? takeAShot(asked.get('shot')) : null;
   const painter = createPainter(document.getElementById('rink'), context);
   const rink = buildTheRink(painter, fromTheIceUp, { judge: createJudgeCamera(), drone: createDroneCamera() });
-  const matchScreen = createMatchScreen(hudPanels);
+  const matchScreen = createMatchScreen(shot?.panels(hudPanels) ?? hudPanels);
   const screens = createScreenSwitch(game, {
     title: titleScreen,
     rinks: pickARinkScreen,
@@ -76,13 +76,19 @@ async function openTheGame(context) {
   });
 
   /** A picture that stands still must not change its fineness halfway. */
-  painter.governor.lockTo(asked.get('tier') ?? (asked.has('still') ? 'high' : null));
+  painter.governor.lockTo(asked.get('tier') ?? (asked.has('still') || shot ? 'high' : null));
   if (asked.has('moment')) {
     stageAMoment(asked.get('moment'), game.match);
     game.view = asked.get('view') ?? game.view;
     game.still = asked.has('still');
     if (game.still) thinkItOver(game.match);
     screens.goTo('match');
+  }
+  if (shot) {
+    Object.assign(game, shot.game);
+    screens.goTo(shot.screen);
+    /** The frost has to be in the air before the picture stands still. */
+    for (let i = 0; i < 60; i++) rink.film(screens.shot(), shot.frost / 60, fitStageToWindow(hud));
   }
   runFrameLoop({ hud, input, screens, rink, noteFrame: painter.governor.noteFrame });
   return { game, painter, rink, screens };

@@ -3,6 +3,7 @@ import { Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 
 import { TEAMS } from '../match/match-state.js';
 import { startSewing } from '../picture/low-poly-tailor.js';
 import { JACKET, printTheJacket, TROUSERS } from './printed-jackets-and-coats.js';
+import { scoreOfEnds } from '../match/count-the-end.js';
 
 const BONES = { upperArm: 1.08, foreArm: 1.10, thigh: 1.30, shin: 1.38, broom: 4.0 };
 /** Half the length of a stroke, in feet. */
@@ -184,6 +185,28 @@ export function dressACurler(team, place, hand = 1) {
         layLimb(thigh, hip, knee, ahead);
         layLimb(shin, knee, foot, ahead);
       }
+    },
+  };
+}
+
+/** Once the match is over the winners lean on their brooms behind the house and look at the lanes: lead, skip and second. */
+export function gatherTheWinners({ scene }) {
+  const teams = ['red', 'gold'].map((team) => ({
+    team,
+    figures: ['lead', 'skip', 'second'].map((place, i) => {
+      const { figure, sweep } = dressACurler(team, place, i === 2 ? -1 : 1);
+      sweep({ scrub: 0.4 * (i - 1), press: 1 });
+      figure.position.set(i === 1 ? 7.2 : 6.9, 0, (i - 1) * 4.1);
+      figure.rotation.y = Math.PI + (i - 1) * 0.35;
+      scene.add(figure);
+      return figure;
+    }),
+  }));
+  return {
+    update({ match }) {
+      const { red, gold } = scoreOfEnds(match);
+      const winner = match.stage === 'map' && (red > gold ? 'red' : 'gold');
+      for (const { team, figures } of teams) for (const figure of figures) figure.visible = team === winner;
     },
   };
 }

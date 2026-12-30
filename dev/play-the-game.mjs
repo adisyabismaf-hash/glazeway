@@ -11,6 +11,7 @@
 //   panels   no panel or label over another or off the edge, at 1280x800 and at 384x240, still and while a stone is swept
 //   camera   the drone keeps up with a moving stone, never leans more than 4 degrees and jumps only when the stone does
 //   webgl    the message a browser without WebGL 2 gets
+//   shots    takes the pictures of screenshots/ into the folder given, each still, within its HUD budget and small enough
 //   cost     what a frame really costs in each tier and late in a match; run this one alone, and keys with little beside it
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -841,6 +842,31 @@ async function playOneWindow(lane, play, asked) {
   });
 }
 
+/** What the HUD of each picture may cover: the loss is a screen to read, the others are the game. */
+const PICTURES = [['1-end-7-your-lane-is-golds-hammer-road', 0.25], ['2-riverbend-draw-take-out-and-sweeping', 0.25], ['3-win-glaze-map', 0.25], ['4-loss-gold-steals-turning-point', 0.45]];
+const PICTURE_BYTES = 256 * 1024;
+
+const takeThePictures = () => Promise.all(PICTURES.map(([name, most], i) => withGame({ width: 1280, height: 800, lane: 12 + i, asked: `?shot=${i + 1}` }, async (tab) => {
+  const card = await tab.running('painter.renderer.getContext().getParameter(running.painter.renderer.getContext().getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL)');
+  const { tier, width, height } = await tab.running('painter.report()');
+  say(!/swiftshader|software|basic render/i.test(card) && tier === 'high' && width === 1280 && height === 800, `${name}: ${width}x${height} in ${tier} on ${card}`);
+  await wait(500);
+  const first = await tab.picture();
+  await wait(500);
+  const isStill = first.equals(await tab.picture());
+  await tab.startAgain(`?shot=${i + 1}`);
+  await wait(500);
+  say(isStill && first.equals(await tab.picture()), `${name}: not a pixel moves, and a second load gives the same picture`);
+  const { all, solid, centre, overlaps, offTheEdge } = await tab.hud();
+  say(all <= most && solid <= 0.1 && centre <= 0.1 && !overlaps.length && !offTheEdge.length, `${name}: HUD ${percent(all)}, solid ${percent(solid)}, centre ${percent(centre)}, overlaps ${overlaps.join(', ') || 0}`);
+  let quality = 96;
+  let picture = await tab.picture(quality);
+  while (picture.length > PICTURE_BYTES) picture = await tab.picture(--quality);
+  say(quality >= 80, `${name}.jpg: ${picture.length} bytes at quality ${quality}`);
+  say(tab.complaints.length === 0, `${name}: console errors and outside requests: ${tab.complaints.join(' | ') || 0}`);
+  if (pictures) writeFileSync(join(pictures, `${name}.jpg`), picture);
+})));
+
 const PARTS = {
   ice: runTheIce,
   long: playLongMatches,
@@ -856,6 +882,7 @@ const PARTS = {
   ]),
   camera: () => playOneWindow(6, watchTheDrone, '?moment=long-glide&view=drone'),
   webgl: playWithoutWebGL2,
+  shots: takeThePictures,
   cost: measureTheCost,
 };
 if (!PARTS[part]) throw new Error(`say which part to play: ${Object.keys(PARTS).join(', ')}`);

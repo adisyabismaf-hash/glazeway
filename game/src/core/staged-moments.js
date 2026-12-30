@@ -1,5 +1,5 @@
 // Sets up moments of a match on purpose, drawn by the game's own code: for screenshots and for checks.
-// Open the game with ?moment=house-of-sixteen to go straight to one, and add &still to hold it still. The shots of section 6 are added to this list.
+// Open the game with ?moment=house-of-sixteen to go straight to one, and add &still to hold it still. The four pictures in screenshots/ are set up in picture/four-shots.js.
 import { releaseFromTheHack } from '../delivery/release-from-the-hack.js';
 import { isSliding, stepTheIce } from '../stones/step-the-ice.js';
 import { fadeTheGlaze } from '../sweep/glaze-fades-each-end.js';
@@ -15,7 +15,7 @@ const SWEPT_BEFORE = [
 const RIDER = { ...SWEPT_BEFORE[1], notch: 2, from: -30, to: 99 };
 
 /** Throws a stone by the rules of the game, on the ice of this match, and sweeps it between two spots. */
-function throwOne(match, { team, notch, broom, turn, from, to }, until = Infinity) {
+export function throwOne(match, { team, notch, broom, turn, from, to }, until = Infinity) {
   const alone = { ...match, stones: [], stonesLeft: { red: 8, gold: 8 }, hammer: team === 'red' ? 'gold' : 'red', aim: { notch, broom, turn } };
   releaseFromTheHack(alone);
   const [stone] = alone.stones;
@@ -33,7 +33,7 @@ function playTheEndsBefore(match, lanes = SWEPT_BEFORE) {
   }
 }
 
-const stone = (team, x, y, angle, more = {}) => ({ team, x, y, angle, vx: 0, vy: 0, turn: 1, ...more });
+export const stone = (team, x, y, angle, more = {}) => ({ team, x, y, angle, vx: 0, vy: 0, turn: 1, ...more });
 
 /** End 7: ten stones in play, a red stone swept down an old lane, and the last ones waiting behind the back line. */
 function houseOfSixteen(match) {
@@ -58,7 +58,7 @@ function houseOfSixteen(match) {
 }
 
 /** An end of its own on the same rink, with the lanes of the ends before it and these stones. */
-function setTheEnd(match, changes, lanes, stones) {
+export function setTheEnd(match, changes, lanes, stones) {
   houseOfSixteen(match);
   Object.assign(match, { glaze: createGlazeGrid(), thrown: null, sweeping: false, clock: 2, ...changes });
   match.endResults.length = match.end - 1;

@@ -5,7 +5,7 @@ import {
 } from 'three';
 
 /** sunFrom points at the sun: x along the sheet, height, z across it. */
-export const LATE_AFTERNOON = {
+const LATE_AFTERNOON = {
   sunFrom: [-0.62, 0.56, -0.52],
   sun: { colour: '#ffbe7d', strength: 4.0 },
   sky: { above: '#7fa9ee', below: '#b9a9a4', strength: 1.12 },
@@ -13,6 +13,19 @@ export const LATE_AFTERNOON = {
   houseLamps: { colour: '#ffe0b0', strength: 250, height: 15.5 },
   mist: { colour: '#a9bad4', from: 72, to: 190 },
 };
+
+/** The sun is all but gone: blue snow, a red sky low in the west, and the lamps and fires do the work. */
+const EVENING = {
+  sunFrom: [-0.72, 0.40, -0.50],
+  sun: { colour: '#ff9a68', strength: 2.5 },
+  sky: { above: '#5f7fe0', below: '#7a6a96', strength: 1.05 },
+  air: { zenith: '#16296b', middle: '#4a62b4', horizon: '#ff8a55', snow: '#8696c6' },
+  houseLamps: { colour: '#ffd79a', strength: 430, height: 15.5 },
+  mist: { colour: '#5f6ca6', from: 72, to: 190 },
+};
+
+/** Afternoon and evening take turns from rink to rink; Riverbend is played in the evening. */
+const LIGHTS = [LATE_AFTERNOON, EVENING];
 
 const SHADOW_PIXELS = 2048;
 const SHADOW_FEET = { along: 58, across: 46 };
@@ -63,8 +76,8 @@ function skyToReflect(renderer, light, towardsSun) {
   return reflected;
 }
 
-function lowSun(light, towardsSun) {
-  const sun = new DirectionalLight(light.sun.colour, light.sun.strength);
+function lowSun() {
+  const sun = new DirectionalLight();
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_PIXELS, SHADOW_PIXELS);
   Object.assign(sun.shadow.camera, {
@@ -73,33 +86,57 @@ function lowSun(light, towardsSun) {
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 2.2;
-  sun.position.copy(towardsSun).multiplyScalar(SUN_DISTANCE);
   return sun;
 }
 
-export function lightTheRink({ scene, lamps, renderer }, light = LATE_AFTERNOON) {
-  const towardsSun = new Vector3(...light.sunFrom).normalize();
-  scene.background = new Color(light.mist.colour);
-  scene.fog = new Fog(light.mist.colour, light.mist.from, light.mist.to);
-  scene.environment = skyToReflect(renderer, light, towardsSun);
+export function lightTheRink({ scene, lamps, renderer }) {
+  const towardsSun = new Vector3();
+  const skies = new Map();
+  const sun = lowSun();
+  const sky = new HemisphereLight();
+  scene.background = new Color();
+  scene.fog = new Fog('#000000');
   scene.environmentIntensity = 0.5;
-  scene.add(new HemisphereLight(light.sky.above, light.sky.below, light.sky.strength));
+  scene.add(sky, sun, sun.target);
 
-  const sun = lowSun(light, towardsSun);
-  scene.add(sun, sun.target);
-
-  const { colour, strength, height } = light.houseLamps;
-  for (const [x, z] of [[-6.5, -5.2], [4.6, 5.4]]) {
-    const lamp = new SpotLight(colour, strength, 0, 0.60, 0.85, 2);
+  const overTheHouse = [[-6.5, -5.2], [4.6, 5.4]].map(([x, z]) => {
+    const { height } = LATE_AFTERNOON.houseLamps;
+    const lamp = new SpotLight('#ffffff', 1, 0, 0.60, 0.85, 2);
     lamp.position.set(x, height, z);
     lamp.target.position.set(x * 0.25, 0, z * 0.25);
     scene.add(lamp, lamp.target);
-    lamps.push({ at: [x, height, z], size: 1.0, colour: new Color(colour), brightness: 4.6, throwsItsOwnLight: true });
+    const mirrored = { at: [x, height, z], size: 1.0, colour: new Color(), brightness: 4.6, throwsItsOwnLight: true };
+    lamps.push(mirrored);
+    return { lamp, mirrored };
+  });
+
+  let shining = null;
+  function turnTo(light) {
+    shining = light;
+    towardsSun.set(...light.sunFrom).normalize();
+    if (!skies.has(light)) skies.set(light, skyToReflect(renderer, light, towardsSun.clone()));
+    scene.environment = skies.get(light);
+    scene.background.set(light.mist.colour);
+    scene.fog.color.set(light.mist.colour);
+    Object.assign(scene.fog, { near: light.mist.from, far: light.mist.to });
+    sky.color.set(light.sky.above);
+    sky.groundColor.set(light.sky.below);
+    sky.intensity = light.sky.strength;
+    sun.color.set(light.sun.colour);
+    sun.intensity = light.sun.strength;
+    for (const { lamp, mirrored } of overTheHouse) {
+      lamp.color.set(light.houseLamps.colour);
+      lamp.intensity = light.houseLamps.strength;
+      mirrored.colour.set(light.houseLamps.colour);
+    }
   }
+  turnTo(LATE_AFTERNOON);
 
   return {
     /** The shadow picture is too small for the whole sheet, so it follows what the camera looks at. */
-    update(game, seconds, focus) {
+    update({ match }, seconds, focus) {
+      const light = LIGHTS[match.rinkIndex % LIGHTS.length];
+      if (light !== shining) turnTo(light);
       const step = SHADOW_FEET.along / SHADOW_PIXELS;
       const x = Math.round(focus.x / step) * step;
       sun.target.position.set(x, 0, 0);

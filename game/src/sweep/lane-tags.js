@@ -1,8 +1,9 @@
 // Names each lane on the ice after the end that swept it, and says whose road it is now.
+import { goldsCall } from '../hud/call-pill.js';
 import { writeBeside } from '../hud/outlined-text.js';
 import { TEAMS } from '../match/match-state.js';
 import { tellTheRoad } from '../rival/rival-rides-your-lane.js';
-import { glazeAt } from './glaze-grid-half-foot.js';
+import { glazeAt, LANE_HALF_WIDTH } from './glaze-grid-half-foot.js';
 
 /** One tag for each end at most, and this many in all. */
 const MOST_TAGS = 3;
@@ -32,6 +33,34 @@ function whoseRoad({ team }, { hammer, stonesLeft: { red, gold } }, rider, isNex
 /** The spots of a lane that no newer sweep has taken. */
 export const openStretch = ({ glaze }, lane) => lane.path.filter((spot, i) => i % 2 === 0 && glazeAt(glaze, spot).lane === lane);
 
+export function strokeOnTheIce({ ctx, spotOf }, spots, ...strokes) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const { x, y } of spots.map(spotOf).filter(Boolean)) ctx.lineTo(x, y);
+  for (const stroke of strokes) Object.assign(ctx, stroke).stroke();
+  ctx.restore();
+}
+
+/** A gold light along both edges of a lane. */
+export function lightTheLane(view, spots, half) {
+  const edge = (side) => spots.map(({ x, y }) => ({ x, y: y + side * half }));
+  strokeOnTheIce(view, [...edge(1), ...edge(-1).reverse()],
+    { lineWidth: 16, strokeStyle: 'rgba(255, 190, 40, 0.35)', shadowColor: '#ffc93c', shadowBlur: 40 }, { lineWidth: 5, strokeStyle: '#ffc93c' });
+}
+
+/** The call pill then says whose road it is, and the tags need not. */
+let isLit = false;
+
+/** Your lane lights up ahead of the sweepers when gold means to bring its last stone down it. */
+export function lightTheHammerRoad(view, { match }) {
+  const road = goldsCall(match)?.road;
+  isLit = road?.lane.team === 'red' && !match.stonesLeft.red && match.stonesLeft.gold < 2;
+  if (!isLit) return;
+  const from = (match.stones.find(({ live }) => live)?.x ?? -29) + 4;
+  lightTheLane(view, openStretch(match, road.lane).filter(({ x }) => x > from), LANE_HALF_WIDTH);
+}
+
 /** Some of the spots in the picture: the one the tag stood on last, then from the middle outwards. */
 export function fromTheMiddle(spots, tagAt, { width, height }, most) {
   const seen = spots.filter(({ x, y }) => x > 0 && x < width && y > 0 && y < height);
@@ -55,7 +84,7 @@ function tagTheLane(view, game, lane, { rider = null, isNext = false, mostSpots 
   const road = { text: whoseRoad(lane, game.match, rider, isNext), size: 19 };
   const spots = fromTheMiddle(openStretch(game.match, lane).map(spotOn(view, game, lane)), lane.tagAt, view, mostSpots);
   const write = (rows) => writeBeside(view, `end ${lane.end} lane`, rows, spots, { gaps: BESIDE.gaps, ways: ['on', ...SIDES[game.view]] });
-  const withRoad = said.road ? null : write([name, road]);
+  const withRoad = said.road || isLit ? null : write([name, road]);
   const place = withRoad ?? write([name]);
   if (!place) return;
   lane.tagAt = place.at;

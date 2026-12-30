@@ -1,5 +1,7 @@
 // Slow motion for the moment that counts: near the tee, when a stone is about to touch another or to come to rest.
 import { writeOutlined } from '../hud/outlined-text.js';
+import { sheetOf } from '../ice/six-sheets.js';
+import { TWELVE_RINKS } from '../world/twelve-rinks.js';
 import { distanceToButton, STONE } from '../ice/sheet-measurements.js';
 
 const NEAR_THE_TEE = 12;
@@ -26,7 +28,8 @@ export function slowNearTheTee(match, seconds) {
   return seconds * (PACE + (1 - PACE) * Math.max(0, 1 - (LONGEST - stone.slowFor) / BACK_UP));
 }
 
+/** The rink and its sheet, and under them how it is filmed. */
 export function drawTheCameraName(view, { match, view: camera }) {
-  const names = [camera === 'drone' && 'DRONE CAM', match.isSlow && 'SLOW-MO'].filter(Boolean);
-  if (names.length) writeOutlined(view, names.join('  '), 24, 84, { size: 28, face: 'display', name: 'camera name' });
+  const rows = [`${TWELVE_RINKS[match.rinkIndex].name} · ${sheetOf(match).name}`, match.isSlow ? 'SLOW-MO' : camera === 'drone' && 'DRONE CAM'].filter(Boolean);
+  rows.forEach((row, i) => writeOutlined(view, row, 24, 84 + i * 28, { size: 26, face: 'display', name: i ? 'camera name' : 'rink name' }));
 }

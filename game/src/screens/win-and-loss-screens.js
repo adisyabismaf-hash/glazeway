@@ -55,7 +55,7 @@ function createResultScreen(again, camera, drawTheWords, placeOf) {
       choices.press(game, code, goTo);
       if (code === 'Escape') goTo('title');
     },
-    shot: () => ({ match: map, ...camera }),
+    shot: ({ still }) => ({ match: map, still, ...camera }),
     draw(view) {
       drawTheWords(view, map);
       choices.draw(view, 34, (i) => ({ ...placeOf(view, i), minWidth: 210 }));

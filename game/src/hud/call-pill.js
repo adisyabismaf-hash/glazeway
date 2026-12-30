@@ -43,9 +43,29 @@ export function takeTheCall(match, code) {
   Object.assign(match, { call, aim: { broom, turn, notch } });
 }
 
+/** Marks the stone that a take-out is meant to remove. */
+function takeAimAt({ ctx, spotOf }, { x, y }) {
+  const [spot, beside] = [spotOf({ x, y }), spotOf({ x, y: y + 1 })];
+  if (!spot || !beside) return;
+  const wide = 0.75 * Math.hypot(beside.x - spot.x, beside.y - spot.y);
+  ctx.beginPath();
+  ctx.arc(spot.x, spot.y, wide, 0, 7);
+  for (let i = 0; i < 4; i++) for (const far of [0.8, 1.5]) ctx[far < 1 ? 'moveTo' : 'lineTo'](spot.x + far * wide * Math.cos(i * 1.571), spot.y + far * wide * Math.sin(i * 1.571));
+  for (const [lineWidth, strokeStyle] of [[7, 'rgba(8, 24, 40, 0.8)'], [3, '#ffffff']]) Object.assign(ctx, { lineWidth, strokeStyle }).stroke();
+}
+
 /** Written where each stone would go, so that you see them against the lanes. */
 export function drawYourThreeCalls(view, { match }) {
-  if (match.stage !== 'aim') return;
+  if (match.stage === 'aim') writeTheCalls(view, match);
+}
+
+/** They stay up while your stone is on its way, wherever the names of its lines leave room. */
+export function keepYourCallsUp(view, { match }) {
+  if (match.stage === 'slide' && match.thrown?.team === 'red') writeTheCalls(view, match);
+}
+
+function writeTheCalls(view, match) {
+  for (const { spot: { hit, wants = hit }, stopsThere } of match.offers) if (!stopsThere && match.stones.includes(wants)) takeAimAt(view, wants);
   match.offers.forEach((call, i) => {
     const isTaken = call === match.call;
     const spot = view.spotOf(call.spot.hit ?? call.spot);

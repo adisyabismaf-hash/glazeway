@@ -5,7 +5,7 @@ import { tellTheEnd } from '../match/count-the-end.js';
 import { TEAMS } from '../match/match-state.js';
 import { turningPoint } from '../match/turning-point.js';
 import { layAgain } from '../sweep/glaze-grid-half-foot.js';
-import { fromTheMiddle, openStretch } from '../sweep/lane-tags.js';
+import { fromTheMiddle, lightTheLane, openStretch, strokeOnTheIce } from '../sweep/lane-tags.js';
 
 /** The picture begins here, in feet along the sheet; a lane counts as near the house with this many half feet in it. */
 const WEST = -25;
@@ -38,24 +38,11 @@ export function makeTheGlazeMap(match) {
   return { ...match, stage: 'map', call: null, plan: null, offers: [], thrown: null, thinking: null, sweeping: false, glaze: layAgain(shown, HALF_WIDTH), turn, won, others };
 }
 
-function strokeOnTheIce({ ctx, spotOf }, spots, ...strokes) {
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  for (const { x, y } of spots.map(spotOf).filter(Boolean)) ctx.lineTo(x, y);
-  for (const stroke of strokes) Object.assign(ctx, stroke).stroke();
-  ctx.restore();
-}
-
 /** nameAll: a lane with no room for its name gets it on the bare ice beside the lanes, tied to it by a line. */
 export function drawTheGlazeMap(view, map, nameAll) {
   for (const lane of map.others) strokeOnTheIce(view, iceOf(lane), { lineWidth: 2, globalAlpha: 0.3, strokeStyle: TEAMS[lane.team].stone });
   const winning = map.won && map.glaze.lanes.at(-1);
-  if (winning) {
-    const edge = (side) => iceOf(winning).map(({ x, y }) => ({ x, y: y + side * HALF_WIDTH }));
-    strokeOnTheIce(view, [...edge(1), ...edge(-1).reverse()],
-      { lineWidth: 16, strokeStyle: 'rgba(255, 190, 40, 0.35)', shadowColor: '#ffc93c', shadowBlur: 40 }, { lineWidth: 5, strokeStyle: '#ffc93c' });
-  }
+  if (winning) lightTheLane(view, iceOf(winning), HALF_WIDTH);
   for (const lane of map.glaze.lanes.toReversed()) {
     const rows = [{ text: `END ${lane.end} LANE`, size: 28, face: 'display', colour: TEAMS[lane.team].words }];
     if (lane === winning) rows.splice(0, 1, { ...rows[0], size: 40, colour: '#ffe08a' }, { text: `END ${map.won.end}: ${tellTheEnd(map.won)}`, size: 21 });
