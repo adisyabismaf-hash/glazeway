@@ -6,7 +6,7 @@ import { claimHudSpace } from '../hud/hud-budget.js';
 import { drawKeyHints, drawSweepPrompt } from '../hud/sweep-prompt.js';
 import { writeBeside, writeOutlined } from '../hud/outlined-text.js';
 import { drawYourThreeCalls, keepYourCallsUp, takeTheCall } from '../hud/call-pill.js';
-import { isInTheHouse } from '../ice/sheet-measurements.js';
+import { distanceToButton, isInTheHouse, RINGS, STONE } from '../ice/sheet-measurements.js';
 import { thinkItOver } from '../match/match-of-eight-ends.js';
 import { startNewMatch, TEAMS } from '../match/match-state.js';
 import { hammerAfter } from '../match/turn-order-and-hammer.js';
@@ -44,10 +44,10 @@ function cover() {
   return match;
 }
 
-/** 2: Riverbend in the evening. Your skip called HIT AND STAY at take-out weight: the red stone has hit the gold one and stays, and the gold one slides out of the house. */
+/** 2: Riverbend in the evening. Your skip called HIT AND STAY at take-out weight: the red stone has hit the gold one and stays, and the gold one lies a foot clear of the rings. */
 function takeOut() {
   const match = startNewMatch(1);
-  const rival = stone('gold', 1.4, 2.8, 0.4);
+  const rival = stone('gold', 1.4, 3.6, 0.4);
   setTheEnd(match, { stonesLeft: { red: 3, gold: 3 } }, [
     { ...GOLD, end: 3, broom: 5.2, turn: -1, from: -40, to: -1 },
     ...[[4, -4.5], [5, -4.2], [6, -4.5]].map(([end, broom]) => ({ ...RED, end, broom, turn: 1, from: -70, to: -2 })),
@@ -60,7 +60,7 @@ function takeOut() {
   Object.assign(match.aim, { stops: match.call.aim.stops, threw: match.call.weight });
   releaseFromTheHack(match);
   match.stage = 'rest';
-  while (isInTheHouse(rival)) {
+  while (distanceToButton(rival) - STONE.radius < RINGS.twelveFoot + 1) {
     stepTheIce(match, slowNearTheTee(match, 1 / 120), (tock) => {
       match.tocks.push(tock);
       match.hit ??= { ...tock, rival, from: { x: rival.x, y: rival.y } };
