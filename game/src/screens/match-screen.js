@@ -7,7 +7,6 @@ import { STONE } from '../ice/sheet-measurements.js';
 import { winnerOf } from '../match/count-the-end.js';
 import { goAhead, playOn } from '../match/match-of-eight-ends.js';
 import { whereTheSkipStands } from '../rival/rival-skip-sets-the-broom.js';
-import { playTheStone } from '../sound/stone-brush-and-crowd-sounds.js';
 import { stoneToSweep } from '../stones/step-the-ice.js';
 import { BRUSHES_AHEAD } from '../sweep/glaze-grid-half-foot.js';
 
@@ -23,7 +22,10 @@ const LINE = { long: 0.35, wide: 0.35, high: 0 };
 export function keepTheIceInView({ spotOf }, match) {
   const both = [-1, 1];
   const corners = (x, y, { long, wide, high }) => both.flatMap((a) => both.flatMap((b) => [0, high].map((up) => spotOf({ x: x + a * long, y: y + b * wide, up }))));
-  for (const { x, y } of match.stones) keepClear(corners(x, y, { long: STONE.radius, wide: STONE.radius, high: STONE.handleTop }));
+  for (const stone of match.stones) {
+    const wide = match.offers.some(({ spot: { hit, wants = hit } }) => wants === stone) ? 1.2 : STONE.radius;
+    keepClear(corners(stone.x, stone.y, { long: wide, wide, high: STONE.handleTop }));
+  }
   const skip = whereTheSkipStands(match);
   if (skip) for (const { x, y } of [skip.pad, skip.body]) keepClear(corners(x, y, SKIP));
   const swept = stoneToSweep(match);
@@ -49,7 +51,7 @@ export function createMatchScreen(hudPanels) {
       const { match, input, still } = game;
       if (still) return;
       if (match.stage === 'aim') aimWithTheBroom(match, input, seconds);
-      playOn(match, seconds, { isSweeping: input.isHeld('Space'), onTock: (tock) => { match.tocks.push(tock); playTheStone(tock); } });
+      playOn(match, seconds, { isSweeping: input.isHeld('Space'), onTock: (tock) => match.tocks.push(tock) });
     },
     /** A picture that was asked for stands still until a key is pressed. */
     shot: ({ match, view, still }) => ({ match, view, still }),

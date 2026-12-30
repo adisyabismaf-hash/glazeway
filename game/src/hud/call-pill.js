@@ -35,12 +35,12 @@ export function drawCallPill(view, { match, view: camera }) {
   ], { x: view.width / 2 - (call.reads ? 70 : 0), y: 110 });
 }
 
-/** 1, 2 and 3 set your broom, turn and weight as your skip calls it. You can still change all three. */
+/** 1, 2 and 3 set your broom and turn as your skip calls them. The weight is yours to throw. */
 export function takeTheCall(match, code) {
   const call = match.offers[Number(code.replace('Digit', '')) - 1];
   if (!call) return;
-  const { broom, turn, notch } = call.aim;
-  Object.assign(match, { call, aim: { broom, turn, notch } });
+  const { broom, turn } = call.aim;
+  Object.assign(match, { call, aim: { ...match.aim, broom, turn } });
 }
 
 /** Marks the stone that a take-out is meant to remove. */

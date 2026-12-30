@@ -4,6 +4,7 @@ import { offerThreeCalls } from '../calls/forty-eight-shot-calls.js';
 import { judgeTheShot } from '../calls/judge-the-shot.js';
 import { slowNearTheTee } from '../camera/slow-motion-near-the-tee.js';
 import { releaseFromTheHack } from '../delivery/release-from-the-hack.js';
+import { markAt, stopsAt, weightAt } from '../delivery/weight-names.js';
 import { BREATH, planTheCalls, thinkOn } from '../rival/rival-chooses-a-call.js';
 import { goldSweeps } from '../rival/rival-decides-to-sweep.js';
 import { deliverForGold } from '../rival/rival-delivers-a-stone.js';
@@ -20,7 +21,7 @@ const CALL = 2.4;
 
 function enter(match, stage) {
   Object.assign(match, { stage, clock: 0, thinking: null });
-  if (stage === 'aim') Object.assign(match, { aim: { ...match.redAim }, call: null, offers: [], thinking: planTheCalls(match, 'red') });
+  if (stage === 'aim') Object.assign(match, { aim: { ...match.redAim, stops: undefined }, call: null, offers: [], thinking: planTheCalls(match, 'red') });
   if (stage === 'call') Object.assign(match, { redAim: { ...match.aim }, call: null, notice: null, thinking: planTheCalls(match, 'gold') });
   if (stage !== 'slide' || !match.thrown) return;
   match.thrown.rode = laneRidden(match, match.thrown.asThrown ?? [], match.thrown.team)?.lane;
@@ -100,9 +101,13 @@ export function thinkItOver(match) {
   do playOn(match, 0, { isSweeping: match.sweeping }); while (match.thinking);
 }
 
-/** ENTER: throws your stone, hurries the gold skip, or opens the next end. Says true when the match is over and done with. */
+/** ENTER: throws your stone at the marker's weight, hurries the gold skip, or opens the next end. True once the match is over. */
 export function goAhead(match) {
-  if (match.stage === 'aim') releaseFromTheHack(match);
+  if (match.stage === 'aim') {
+    const mark = markAt(match);
+    Object.assign(match.aim, { stops: stopsAt(mark), threw: weightAt(Math.floor(mark)).label });
+    releaseFromTheHack(match);
+  }
   if (match.stage === 'call' && match.call) match.clock = CALL;
   if (match.stage === 'count') openTheNextEnd(match);
   return match.stage === 'over';

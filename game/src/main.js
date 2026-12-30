@@ -43,9 +43,10 @@ import { lightTheRink } from './world/time-of-day.js';
 import { createPainter } from './picture/painter-and-quality-tiers.js';
 import { takeAShot } from './picture/four-shots.js';
 import { openWebGL2 } from './picture/webgl2-check.js';
+import { playTheRink } from './sound/stone-brush-and-crowd-sounds.js';
 
 const fromTheIceUp = [
-  layTheSheet, markTheLine, layTheBrushTrail, setOutTheStones, sendInTheSweepers, throwTheFrost, showTheSweepScrub, placeTheRivalBroom,
+  layTheSheet, markTheLine, layTheBrushTrail, setOutTheStones, sendInTheSweepers, playTheRink, throwTheFrost, showTheSweepScrub, placeTheRivalBroom,
   hangTheLanterns, lightTheBraziers, gatherTheCrowd, gatherTheWinners, heapTheSnow, plantTheFirs, lightTheRink,
 ];
 /** The words on the ice come last and in order of importance: each finds its place in the room that those before it leave. */

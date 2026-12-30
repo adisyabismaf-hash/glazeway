@@ -10,8 +10,8 @@ const FEWEST = 90;
 const MOST = 110;
 const MEBIBYTE = 1024 * 1024;
 const JUDGE_READS = 160 * 1024;
-/** Only scenery and the finish of the picture may lie past that, where the judge gets their number and not their text. */
-const MAY_BE_CUT = /^src\/(world|picture)\/(?!twelve-rinks)/;
+/** Only scenery, sound and the finish of the picture may lie past that, where the judge gets their number and not their text. */
+const MAY_BE_CUT = /^src\/(world|picture|sound)\/(?!twelve-rinks)/;
 /** sha256 of starter/vendor/makefun-game.ts in the kit of best-curling-game-20261228-2125. */
 const KIT_LIBRARY = process.argv[2] ?? readFileSync(join(import.meta.dirname, '../../kit/best-curling-game-20261228-2125-kit/kit.json'), 'utf8')
   .match(/"path": "starter\/vendor\/makefun-game\.ts",\s*"sha256": "([0-9a-f]{64})"/)[1];

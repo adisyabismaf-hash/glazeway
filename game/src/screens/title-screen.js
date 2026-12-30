@@ -7,7 +7,7 @@ import { createChoices } from './choices-as-pills.js';
 
 const HOW_TO = [
   ['LEFT  RIGHT', 'aim at your skip\'s broom'],
-  ['UP  DOWN', 'pick the weight, ENTER throws'],
+  ['ENTER', 'throws: time the bar for the weight'],
   ['HOLD SPACE', 'sweep: farther and straighter'],
   ['LANES', 'stay all match and carry any stone, gold\'s too'],
 ];

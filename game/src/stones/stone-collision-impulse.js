@@ -1,7 +1,7 @@
 // Two stones meet: momentum passes along the line between their middles.
 import { STONE } from '../ice/sheet-measurements.js';
 
-const BOUNCE = 0.86;
+const BOUNCE = 0.94;
 const TOUCHING = 2 * STONE.radius;
 /** One step can push through this many stones lying in a row. */
 const PASSES = 5;

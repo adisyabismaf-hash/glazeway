@@ -20,9 +20,11 @@ Then open http://localhost:8190.
 
 ## Play
 
-- LEFT and RIGHT aim, UP and DOWN pick the weight, T chooses the turn, ENTER throws.
+- LEFT and RIGHT aim, T chooses the turn, UP and DOWN mark the weight you want.
+- ENTER throws with the weight the moving bar is at: left is light, right is heavy.
+- 1, 2 and 3 show your skip's calls: where to aim and which weight to throw.
 - Hold SPACE to sweep: the stone runs farther and curls less.
-- C switches between the overhead camera and the drone camera.
+- C switches between the overhead camera and the drone camera. M turns the sound off and on.
 
 ---
 

@@ -32,14 +32,14 @@ function cover() {
   const match = startNewMatch(0);
   setTheEnd(match, { stonesLeft: { red: 0, gold: 1 }, sweeping: true }, [
     { ...RED, end: 2, broom: -6.8, turn: 1, from: -60, to: -9 },
-    { ...RED, end: 4, broom: 3.6, turn: -1, from: -70, to: -1.5 },
+    { ...RED, end: 4, broom: 3.6, turn: -1, from: -93, to: -1.5 },
     { ...GOLD, end: 5, broom: -5.4, turn: 1, from: -36, to: 1 },
   ], [
     stone('red', -1.7, 3.8, 2.2), stone('gold', 2.0, 3.7, 1.1), stone('red', 0.1, 2.7, -0.7), stone('gold', -2.5, -2.4, 0.2),
     stone('red', 1.4, -3.3, 2.7), stone('gold', 2.8, -1.5, -1.3), stone('red', 2.6, -4.2, 1.6), stone('red', -9.4, 4.4, -0.4), stone('gold', -10.6, -1.9, 0.9),
     stone('gold', 7.55, 6.7, 0),
   ]);
-  match.stones.push(match.thrown = throwOne(match, { ...RED, end: 7, notch: 2, broom: 3.6, turn: -1, from: -26, to: 99 }, -17));
+  match.stones.push(match.thrown = throwOne(match, { ...RED, end: 7, stops: -6, broom: 3.2, turn: -1, from: -48, to: 99 }, -17));
   match.stage = 'rest';
   return match;
 }
@@ -49,7 +49,7 @@ function calls() {
   const match = startNewMatch(1);
   setTheEnd(match, { stonesLeft: { red: 3, gold: 3 } }, [
     { ...GOLD, end: 3, broom: 5.2, turn: -1, from: -40, to: -1 },
-    ...[[4, -4.9], [5, -4.6], [6, -4.9]].map(([end, broom]) => ({ ...RED, end, broom, turn: 1, from: -70, to: -2 })),
+    ...[[4, -4.5], [5, -4.2], [6, -4.5]].map(([end, broom]) => ({ ...RED, end, broom, turn: 1, from: -70, to: -2 })),
   ], [
     stone('gold', -0.7, 1.7, 0.4), stone('red', 3.2, 0.5, 2.2), stone('gold', 1.7, -5.3, 1.1), stone('red', 0.9, -2.1, -0.7), stone('gold', 1.8, 1.4, 0.2),
     stone('red', 3.6, -3.6, 1.6), stone('red', -10, 4.4, 0.9),
@@ -57,12 +57,13 @@ function calls() {
   thinkItOver(match);
   match.offers.forEach((call, i) => { if (call.family === 'DRAW') takeTheCall(match, `Digit${i + 1}`); });
   /** Thrown light on purpose, for the brushes to bring it home. */
-  match.aim.notch = 2;
+  match.aim.stops = -7.2;
+  match.aim.broom -= 0.7;
   releaseFromTheHack(match);
   const { thrown } = match;
   match.stage = 'rest';
   while (thrown.x < -17) {
-    match.sweeping = thrown.x > -48;
+    match.sweeping = thrown.x > -90;
     stepTheIce(match, 1 / 120);
   }
   return match;

@@ -66,9 +66,9 @@ export function hudReport() {
   });
   const offTheEdge = claims.filter(({ box }) => !isInThePicture(box)).map(({ name }) => name);
   const shares = {
-    all: claims.reduce((sum, { box }) => sum + area(box), 0) / whole,
-    solid: claims.filter(({ solid }) => solid).reduce((sum, { box }) => sum + area(box), 0) / whole,
-    centre: claims.reduce((sum, { box }) => sum + sharedArea(box, centre), 0) / area(centre),
+    all: sum(claims.map(({ box }) => area(box))) / whole,
+    solid: sum(claims.map(({ box, solid }) => (solid ? area(box) : 0))) / whole,
+    centre: sum(claims.map(({ box }) => sharedArea(box, centre))) / area(centre),
   };
   return {
     panels: claims.map(({ name }) => name),

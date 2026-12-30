@@ -11,12 +11,12 @@ const SWEPT_BEFORE = [
   { end: 4, team: 'red', notch: 4, broom: -3.6, turn: 1, from: -70, to: -1.5 },
   { end: 5, team: 'gold', notch: 4, broom: 5.4, turn: -1, from: -36, to: 1 },
 ];
-/** A guard by its weight, on the lane of end 4: left to curl it stops short, swept it reaches the button. */
-const RIDER = { ...SWEPT_BEFORE[1], notch: 2, from: -30, to: 99 };
+/** A light draw on the lane of end 4: left to curl it stops short, swept it reaches the button. */
+const RIDER = { ...SWEPT_BEFORE[1], stops: -7.3, from: -93, to: 99 };
 
 /** Throws a stone by the rules of the game, on the ice of this match, and sweeps it between two spots. */
-export function throwOne(match, { team, notch, broom, turn, from, to }, until = Infinity) {
-  const alone = { ...match, stones: [], stonesLeft: { red: 8, gold: 8 }, hammer: team === 'red' ? 'gold' : 'red', aim: { notch, broom, turn } };
+export function throwOne(match, { team, notch, stops, broom, turn, from, to }, until = Infinity) {
+  const alone = { ...match, stones: [], stonesLeft: { red: 8, gold: 8 }, hammer: team === 'red' ? 'gold' : 'red', aim: { notch, stops, broom, turn } };
   releaseFromTheHack(alone);
   const [stone] = alone.stones;
   while (isSliding(alone) && stone.x < until) {
@@ -91,7 +91,7 @@ function yourThreeCalls(match) {
 function longGlide(match) {
   houseOfSixteen(match);
   match.stones.pop();
-  match.stones.push(match.thrown = throwOne(match, { team: 'red', broom: -2.6, turn: 1, notch: 4 }, -200));
+  match.stones.push(match.thrown = throwOne(match, { team: 'red', broom: 1.4, turn: 1, notch: 3 }, -200));
 }
 
 /** The same stone a little earlier, before anyone has swept it. */

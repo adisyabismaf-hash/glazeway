@@ -1,10 +1,11 @@
-// The idea of the game and its keys in six lines.
+// The idea of the game and its keys in seven lines.
 import { writeOutlined } from '../hud/outlined-text.js';
 import { dimTheRink } from './screen-switch.js';
 
 const LINES = [
   'Slide your stones to rest nearer the button than any gold stone.',
-  'LEFT and RIGHT aim, UP and DOWN pick the weight, T the turn, ENTER throws.',
+  'LEFT and RIGHT aim, UP and DOWN mark a weight, T the turn.',
+  'ENTER throws: hit it as the bar crosses your weight, or it is light or heavy.',
   'HOLD SPACE to sweep: the stone runs farther and curls less.',
   'Every sweep leaves a lane that stays all match: yours clear, gold\'s black.',
   'Black ice is faster and straighter, and it fades more slowly.',
@@ -22,7 +23,7 @@ export const howToPlayScreen = {
     dimTheRink(view, 0.72);
     writeOutlined(view, 'HOW TO PLAY', width / 2, 130, { size: 96, face: 'display', align: 'center', name: 'help heading' });
     LINES.forEach((line, i) =>
-      writeOutlined(view, line, width / 2, 250 + i * 70, { size: 32, face: 'plain', align: 'center', name: `help line ${i + 1}` }));
+      writeOutlined(view, line, width / 2, 236 + i * 64, { size: 32, face: 'plain', align: 'center', name: `help line ${i + 1}` }));
     writeOutlined(view, 'ENTER goes back', width / 2, height - 40, { size: 24, colour: '#cfe6f3', align: 'center', name: 'help keys' });
   },
 };
