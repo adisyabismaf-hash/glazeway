@@ -64,8 +64,8 @@ async function openTheGame(context) {
 
   const shot = asked.has('shot') ? takeAShot(asked.get('shot')) : null;
   const painter = createPainter(document.getElementById('rink'), context);
-  const rink = buildTheRink(painter, fromTheIceUp, { judge: createJudgeCamera(), drone: createDroneCamera() });
-  const matchScreen = createMatchScreen(shot?.panels(hudPanels) ?? hudPanels);
+  const rink = (shot?.build ?? buildTheRink)(painter, fromTheIceUp, { judge: createJudgeCamera(), drone: createDroneCamera() });
+  const matchScreen = createMatchScreen(shot?.panels ?? hudPanels);
   const screens = createScreenSwitch(game, {
     title: titleScreen,
     rinks: pickARinkScreen,

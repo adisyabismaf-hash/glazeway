@@ -8,6 +8,8 @@ import { buildDossier } from '../vendor/makefun-game.ts';
 
 const FEWEST = 90;
 const MOST = 110;
+/** The rules of the bounty allow 993 files in game/; this is our own limit for everything together. */
+const MOST_IN_ALL = 113;
 const MEBIBYTE = 1024 * 1024;
 const JUDGE_READS = 160 * 1024;
 /** Only scenery, sound and the finish of the picture may lie past that, where the judge gets their number and not their text. */
@@ -63,7 +65,7 @@ const kilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
 const checks = [
   [past.every(({ path }) => MAY_BE_CUT.test(path)), `the judge reads every file that is not scenery: ${readWhole} of ${inOrder.length} files whole${past.filter(({ path }) => !MAY_BE_CUT.test(path)).map(({ path }) => `; ${path} is past the cap`).join('')}`],
   [game.length >= FEWEST && game.length <= MOST, `${game.length} files in game/ (${FEWEST} to ${MOST})`],
-  [files.length <= MOST, `${files.length} files in the whole repository (at most ${MOST})`],
+  [files.length <= MOST_IN_ALL, `${files.length} files in the whole repository (at most ${MOST_IN_ALL})`],
   [sha256('vendor/makefun-game.ts') === KIT_LIBRARY, 'vendor/makefun-game.ts is the kit\'s copy, unchanged'],
   [Object.entries(THREE).every(([path, hash]) => sha256(path) === hash), 'three.js 0.180.0 is the npm package\'s copy, unchanged'],
   [vendored.every((path) => /(\.min\.js|licence\.txt)$/.test(path)), `game/vendor/ holds only *.min.js and their licence (${(bytesOf(vendored) / 1024).toFixed(0)} KiB)`],

@@ -1024,8 +1024,8 @@ async function playOneWindow(lane, play, asked) {
   });
 }
 
-/** What the HUD of each picture may cover: the loss is a screen to read, the others are the game. */
-const PICTURES = [['1-end-7-your-lane-is-golds-hammer-road', 0.25], ['2-riverbend-hit-and-stay-take-out', 0.25], ['3-win-glaze-map', 0.25], ['4-loss-gold-steals-turning-point', 0.45]];
+/** What the HUD of each picture may cover. */
+const PICTURES = [['1-end-8-brushed-to-the-button', 0.25], ['2-take-out-and-the-gold-stone-leaves-the-house', 0.25], ['3-draw-behind-the-guard', 0.25], ['4-last-stone-hit-for-2-or-draw-for-1', 0.25]];
 const PICTURE_BYTES = 256 * 1024;
 
 const takeThePictures = () => Promise.all(PICTURES.map(([name, most], i) => withGame({ width: 1280, height: 800, lane: 12 + i, asked: `?shot=${i + 1}` }, async (tab) => {

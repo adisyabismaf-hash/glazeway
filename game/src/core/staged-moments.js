@@ -1,5 +1,5 @@
 // Sets up moments of a match on purpose, drawn by the game's own code: for screenshots and for checks.
-// Open the game with ?moment=house-of-sixteen to go straight to one, and add &still to hold it still. The four pictures in screenshots/ are set up in picture/four-shots.js.
+// Open the game with ?moment=house-of-sixteen to go straight to one, and add &still to hold it still.
 import { releaseFromTheHack } from '../delivery/release-from-the-hack.js';
 import { isSliding, stepTheIce } from '../stones/step-the-ice.js';
 import { fadeTheGlaze } from '../sweep/glaze-fades-each-end.js';
