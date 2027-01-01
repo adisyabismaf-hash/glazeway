@@ -15,6 +15,7 @@ import { buildTheRink } from '../world/rink-built-from-the-ice-up.js';
 import { buildCleanly, createPictureCamera, TWICE } from './clean-ice-from-above.js';
 import { drawTheLineScoreBoard } from './line-score-board.js';
 import { createTheMarks } from './paths-on-the-ice.js';
+import { freezeTheIce } from './pebble-cracks-and-bubbles.js';
 
 const RED = { team: 'red', notch: 4 };
 const GOLD = { team: 'gold', notch: 4 };
@@ -76,7 +77,7 @@ function cover(draw) {
   draw.way(inSight(untilX(plain, guard.x - big)), PAINT.plain, { half: 0.19, dashed: true });
   draw.way([{ x: thrown.x, y: thrown.y }, ...sweep], PAINT.brushed, { half: 0.24, short: big });
   draw.place(sweep.at(-1), PAINT.brushed, big);
-  return { match, words: [{ text: 'BRUSHED', x: -11.4, y: -2.55, colour: INK.brushed }, { text: 'UNBRUSHED', x: -10.9, y: 3.1, colour: INK.plain }], road: 'YOUR LANE = GOLD\'S HAMMER ROAD' };
+  return { match, words: [{ text: 'BRUSHED', x: -11.4, y: -2.55, colour: INK.brushed }, { text: 'UNBRUSHED', x: -10.9, y: 3.1, colour: INK.plain }], laneShows: 0.6, road: 'YOUR LANE = GOLD\'S HAMMER ROAD' };
 }
 
 /** 2: the red stone has hit the gold one, rolls to the button and stays; the gold one is out of the rings. */
@@ -203,9 +204,10 @@ const SHOTS = { 1: cover, 2: takeOut, 3: drawBehindTheGuard, 4: lastStone };
 /** { game, screen, frost, build, panels }: what to put in the running game, which screen to show, for how many seconds the frost has flown, the rink as the pictures show it, and the words. */
 export function takeAShot(number) {
   if (!SHOTS[number]) throw new Error(`no shot ${number}; there are ${Object.keys(SHOTS).join(', ')}`);
-  const { marks, ...draw } = createTheMarks();
-  const { match, words, meter, road } = SHOTS[number](draw);
-  for (const lane of match.glaze.lanes) if (lane !== match.thrown?.lane) draw.oldLane(lane);
+  const iceTextures = freezeTheIce();
+  const { marks, ...draw } = createTheMarks(iceTextures);
+  const { match, words, meter, road, laneShows } = SHOTS[number](draw);
+  for (const lane of match.glaze.lanes) if (lane !== match.thrown?.lane) draw.oldLane(lane, lane.team === 'red' ? laneShows : undefined);
   return {
     game: { match, view: 'judge', rinkIndex: match.rinkIndex, still: true },
     screen: 'match',

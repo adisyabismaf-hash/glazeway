@@ -1,9 +1,10 @@
 // What the pictures draw flat on the ice: the bright brush trail, the faint lanes of the ends before, and the way a stone went or will go.
 import { BufferAttribute, BufferGeometry, CircleGeometry, Group, Mesh, MeshBasicMaterial, RingGeometry, ShaderMaterial } from 'three';
 import { LANE_HALF_WIDTH } from '../sweep/glaze-grid-half-foot.js';
+import { iceTextureShader } from './pebble-cracks-and-bubbles.js';
 
 const DARK = '#06182c';
-/** A lane of an end that is over shows this much. */
+/** How much of a lane of an end that is over covers the ice. Ice is so bright that 0.6 looks like about 30% in the picture. */
 const FAINT = 0.15;
 const DASH = { on: 1.05, off: 0.7 };
 
@@ -39,17 +40,33 @@ function strip(spots, half, height) {
 
 const flatPaint = (color, opacity = 1) => new MeshBasicMaterial({ color, opacity, transparent: opacity < 1, depthWrite: opacity === 1, side: 2 });
 
-/** Bright polish with the pale arc that every stroke of the two brushes leaves in it. */
-const brushedPaint = () => new ShaderMaterial({
+/** Polished ice, blue in its depth, with the pale arc of every stroke of the two brushes, a sheen over it and the snow they swept aside. */
+const polishedPaint = ({ strength, iceTextures, runs }) => new ShaderMaterial({
   side: 2,
-  vertexShader: 'attribute vec2 along; varying vec2 spot; void main() { spot = along; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+  transparent: true,
+  depthWrite: false,
+  uniforms: { ...iceTextures, strength: { value: strength }, runs: { value: runs } },
+  vertexShader: 'attribute vec2 along; varying vec2 spot; varying vec2 feet; void main() { spot = along; feet = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */`
+    uniform float strength, runs;
     varying vec2 spot;
+    varying vec2 feet;
+    ${iceTextureShader}
     void main() {
-      float stroke = fract(spot.x * 0.8 + 0.55 * spot.y * spot.y);
-      float arc = smoothstep(0.50, 0.62, stroke) * (1.0 - smoothstep(0.84, 0.96, stroke));
-      float edge = smoothstep(0.86, 0.90, abs(spot.y));
-      gl_FragColor = vec4(mix(mix(vec3(0.0, 0.34, 1.0), vec3(0.16, 0.86, 1.5), arc), vec3(0.0, 0.20, 0.62), edge), 1.0);
+      float grain = frostNoise(feet * 0.23);
+      float side = abs(spot.y);
+      float stroke = fract(spot.x * 0.8 + 0.55 * spot.y * spot.y + 0.10 * grain);
+      float arc = smoothstep(0.35, 0.80, stroke) * (1.0 - smoothstep(0.88, 0.97, stroke));
+      vec2 frozen = cracksAndPlanes(feet);
+      vec3 ice = mix(vec3(0.0, 0.20, 0.72), vec3(0.01, 0.42, 1.05), cloudNoise(feet * 0.06));
+      ice = mix(ice, vec3(0.30, 1.0, 1.65), arc * (0.55 + 0.45 * grain));
+      ice += vec3(0.35, 0.6, 0.7) * (0.8 * frozen.x + 0.3 * frozen.y);
+      ice += vec3(0.55, 0.75, 0.85) * smoothstep(0.30, 0.0, abs(spot.y + 0.42 + 0.10 * (grain - 0.5))) * 0.55;
+      float snow = smoothstep(0.60, 0.74, frostNoise(feet * 0.61 + 0.3)) * smoothstep(0.35, 0.85, side);
+      ice = mix(ice, vec3(1.7, 1.8, 1.9), 0.85 * snow);
+      ice = mix(ice, vec3(0.0, 0.13, 0.50), smoothstep(0.88, 0.92, side));
+      if (strength < 1.0) ice = mix(vec3(0.0, 0.10, 0.62), vec3(0.0, 0.34, 1.20), arc);
+      gl_FragColor = vec4(ice, strength * smoothstep(0.0, 2.5, runs - spot.x + (1.0 - step(strength, 0.99)) * 9.0));
     }`,
 });
 
@@ -63,7 +80,8 @@ function dashesOf(spots) {
   return dashes.filter((dash) => dash?.length > 1);
 }
 
-export function createTheMarks() {
+/** iceTextures: the pebble and the cracks that the rink has frozen. */
+export function createTheMarks(iceTextures) {
   const marks = new Group();
   const add = (shape, paint, order = 0) => {
     const mark = new Mesh(shape, paint);
@@ -75,8 +93,12 @@ export function createTheMarks() {
 
   return {
     marks,
-    oldLane: ({ path, team }) => add(strip(walkAlong(path), LANE_HALF_WIDTH, 0.008), flatPaint(team === 'red' ? '#0048ff' : '#101c38', FAINT), 1),
-    brushTrail: (path) => add(strip(walkAlong(path), LANE_HALF_WIDTH, 0.012), brushedPaint()),
+    oldLane({ path, team }, strength = FAINT) {
+      const spots = walkAlong(path);
+      const paint = team === 'red' ? polishedPaint({ strength, iceTextures, runs: spots.at(-1).run }) : flatPaint('#101c38', strength);
+      add(strip(spots, LANE_HALF_WIDTH, 0.008), paint, -2);
+    },
+    brushTrail: (path) => add(strip(walkAlong(path), LANE_HALF_WIDTH, 0.012), polishedPaint({ strength: 1, iceTextures, runs: 1e6 }), -1),
     /** A line in this colour with a dark rim. It ends in an arrow, or this many feet short of its last spot. */
     way(path, colour, { half = 0.17, dashed = false, arrow = false, short = 0 } = {}) {
       const spots = walkAlong(path);
