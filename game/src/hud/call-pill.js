@@ -15,7 +15,7 @@ export function goldsCall(match) {
   return match.thrown?.team === 'gold' ? match.call : match.plan;
 }
 
-/** From the drone the gold skip stands high in the middle of the picture, so there the pill is narrow and hangs at the right edge. From above it makes room for what gold has read. */
+/** From the drone the gold skip stands in the middle, so there the pill hangs at the right. From above it makes room for what gold has read. */
 export function drawCallPill(view, { match, view: camera }) {
   const call = goldsCall(match);
   if (!call) return;

@@ -1,6 +1,7 @@
 // One curling stone, turned on a lathe: speckled granite, a dull striking band, a polished shoulder and a coloured handle.
-import { CanvasTexture, LatheGeometry, MeshPhysicalMaterial, SRGBColorSpace, Vector2 } from 'three';
+import { CanvasTexture, CircleGeometry, InstancedMesh, LatheGeometry, Matrix4, MeshBasicMaterial, MeshPhysicalMaterial, SRGBColorSpace, Vector2 } from 'three';
 import { randomFrom } from '../core/random-from-a-seed.js';
+import { STONE } from '../ice/sheet-measurements.js';
 
 /** Radius and height in feet, from the hollow underneath, over the band and the shoulder, to the middle of the top. */
 const PROFILE = [
@@ -99,9 +100,33 @@ function castTheHandle(startSewing) {
   return handle.finish();
 }
 
-export function makeTheStone(startSewing) {
+const RIM = 0.075;
+
+/**
+ * In play stones are drawn a little over their size, and the cap wider still, so that the colour of the team shows from high above;
+ * two that touch then have caps that just meet. Where stones lie and when they touch is never changed.
+ */
+export const STONES_IN_PLAY = { size: 1.15, cap: 1.42 };
+
+export const makeStonesOf = ({ size, cap }) => (startSewing) => {
+  const [granite, handle] = [turnTheGranite().scale(size, size, size), castTheHandle(startSewing).scale(size * cap, size, size * cap)];
   return {
-    granite: { shape: turnTheGranite(), material: speckledGranite() },
-    handle: { shape: castTheHandle(startSewing), material: new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.8 }) },
+    granite: { shape: granite, material: speckledGranite() },
+    handle: { shape: handle, material: new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.8 }) },
   };
-}
+};
+
+/** A dark disc under every stone that shows as its rim. */
+export const rimTheStonesOf = ({ size }) => ({ scene }) => {
+  const rims = new InstancedMesh(new CircleGeometry((STONE.radius + RIM) * size, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#04101f' }), 16);
+  rims.frustumCulled = false;
+  scene.add(rims);
+  const place = new Matrix4();
+  return {
+    update({ match: { stones } }) {
+      rims.count = Math.min(16, stones.length);
+      for (let i = 0; i < rims.count; i++) rims.setMatrixAt(i, place.makeTranslation(stones[i].x, 0.04, stones[i].y));
+      rims.instanceMatrix.needsUpdate = true;
+    },
+  };
+};

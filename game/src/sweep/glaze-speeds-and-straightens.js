@@ -1,5 +1,5 @@
 // On glaze a stone runs faster and curls less, whoever threw it and whoever swept the lane.
-/** What a kind of glaze at full strength does to friction and to curl, and the share of it that every end takes away. Swept all the way, a draw runs 8 to 10 feet farther. */
+/** What a kind of glaze at full strength does to friction and to curl, and the share of it that every end takes away. */
 export const GLAZE = [
   { name: 'PLAIN', friction: 1, curl: 1, fades: 0 },
   { name: 'CLEAR', friction: 0.92, curl: 0.70, fades: 0.15 },

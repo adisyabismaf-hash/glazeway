@@ -15,7 +15,7 @@ const HALF_WIDTH = 0.6;
 
 const iceOf = ({ path }) => path.filter(({ x }) => x > WEST);
 
-/** From each end the lane that shows most ice of its own beside those already picked. The winning one is picked first and lies on top, the longest at the bottom. */
+/** From each end the lane that shows most ice beside those already picked. The winning one lies on top, the longest at the bottom. */
 function oneForEachEnd(lanes, winning) {
   const picked = [winning].filter(Boolean);
   const isTaken = ({ column, y }) => picked.some(({ path }) => path.some((spot) => spot.column === column && Math.abs(spot.y - y) < 2 * HALF_WIDTH));
@@ -27,7 +27,7 @@ function oneForEachEnd(lanes, winning) {
   return picked.sort((a, b) => depth(b) - depth(a));
 }
 
-/** A match to be filmed, not played, with the stones as they lay at the last. won is the end that the glowing lane stands for: the turning point, if a lane of it came near the house. */
+/** A match to be filmed, not played, with the stones as they lay at the last. won is the end that the glowing lane stands for. */
 export function makeTheGlazeMap(match) {
   const turn = turningPoint(match);
   const wins = match.endResults.map((result, i) => ({ ...result, end: i + 1 })).filter(({ team }) => team === turn.team).reverse();

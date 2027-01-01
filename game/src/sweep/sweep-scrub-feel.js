@@ -85,7 +85,7 @@ export const waysAhead = ({ ahead: { stone, sweep, curl, thrown } }) => [
   { name: 'thrown line', words: 'AS THROWN', path: thrown, size: 28, colour: '#c4d6e6' },
 ].map(({ words, path, ...way }) => ({ ...way, end: path.at(-1), text: `${words}: ${nameThePlace(path.at(-1))}` }));
 
-/** Writes at the end of a line what it is and where the stone would lie, unless it is out of sight or another line ends there too. */
+/** Writes at the end of a line what it is and where the stone would lie, if it is in sight and no other line ends there. */
 function nameTheEnd(view, { name, text, end, size, colour }, others = []) {
   const spot = view.spotOf(end);
   if (!spot || !isInSight(spot) || others.some((other) => Math.hypot(other.end.x - end.x, other.end.y - end.y) < SAME_PLACE)) return;

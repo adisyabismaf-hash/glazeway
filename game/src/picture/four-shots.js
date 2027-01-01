@@ -5,6 +5,7 @@ import { releaseFromTheHack, stoneInHand } from '../delivery/release-from-the-ha
 import { weightAt, WEIGHTS } from '../delivery/weight-names.js';
 import { claimHudSpace } from '../hud/hud-budget.js';
 import { writeOutlined } from '../hud/outlined-text.js';
+import { drawScoreboard } from '../hud/scoreboard-end-hammer-score.js';
 import { STONE } from '../ice/sheet-measurements.js';
 import { countTheEnd, scoreOfEnds } from '../match/count-the-end.js';
 import { startNewMatch } from '../match/match-state.js';
@@ -13,7 +14,6 @@ import { predictBothWays, predictPath, yOn } from '../stones/predicted-path.js';
 import { isSliding, stepTheIce } from '../stones/step-the-ice.js';
 import { buildTheRink } from '../world/rink-built-from-the-ice-up.js';
 import { buildCleanly, createPictureCamera, TWICE } from './clean-ice-from-above.js';
-import { drawTheLineScoreBoard } from './line-score-board.js';
 import { createTheMarks } from './paths-on-the-ice.js';
 import { freezeTheIce } from './pebble-cracks-and-bubbles.js';
 
@@ -214,8 +214,8 @@ export function takeAShot(number) {
     frost: 0.25,
     build(painter, builders, cameras) {
       painter.film.glowStrength.value = 0;
-      return buildTheRink(painter, [...buildCleanly(builders), ({ scene }) => { scene.add(marks); }], { ...cameras, judge: createPictureCamera() });
+      return buildTheRink(painter, [...buildCleanly(builders), ({ scene }) => { scene.add(marks); }], { ...cameras, judge: createPictureCamera() }, { size: TWICE, cap: 1.32 });
     },
-    panels: [drawTheLineScoreBoard, drawTheWords(words), ...(meter === undefined ? [] : [drawTheWeight(meter)]), drawTheFoot(road)],
+    panels: [(view, game) => drawScoreboard(view, game, { top: 14, size: 1 }), drawTheWords(words), ...(meter === undefined ? [] : [drawTheWeight(meter)]), drawTheFoot(road)],
   };
 }

@@ -1,7 +1,7 @@
 // Builds the 3D rink once, then moves everything on it along with the match and films it with one of the two cameras, judge or drone.
 import { Scene, Vector3 } from 'three';
 import { glazeShader } from '../picture/clear-and-black-ice.js';
-import { makeTheStone } from '../picture/granite-stone-model.js';
+import { makeStonesOf, rimTheStonesOf, STONES_IN_PLAY } from '../picture/granite-stone-model.js';
 import { lampShader, lampUniforms, mirrorTheLamps } from '../picture/lamp-reflections-on-ice.js';
 import { startSewing } from '../picture/low-poly-tailor.js';
 import { freezeTheIce, iceTextureShader } from '../picture/pebble-cracks-and-bubbles.js';
@@ -12,12 +12,12 @@ import { dressACurler } from './players-seen-from-above.js';
  * fromTheIceUp lists the builders. Each one gets the site, adds its things to site.scene and may push its lamps to
  * site.lamps. One that moves returns { update(game, seconds, focus) }, where focus.x is what the camera looks at.
  */
-export function buildTheRink(painter, fromTheIceUp, cameras) {
+export function buildTheRink(painter, fromTheIceUp, cameras, drawn = STONES_IN_PLAY) {
   const site = {
-    scene: new Scene(), lamps: [], brushes: [], renderer: painter.renderer, startSewing, makeTheStone, dressACurler, iceTextureShader,
+    scene: new Scene(), lamps: [], brushes: [], renderer: painter.renderer, startSewing, makeTheStone: makeStonesOf(drawn), dressACurler, iceTextureShader,
     iceTextures: freezeTheIce(), lampUniforms: lampUniforms(), lampShader, mirrorTheLamps, glazeUniforms: glazeUniforms(), glazeShader,
   };
-  const moving = fromTheIceUp.map((build) => build(site)).filter((part) => part?.update);
+  const moving = [...fromTheIceUp, rimTheStonesOf(drawn)].map((build) => build(site)).filter((part) => part?.update);
   let filming = null;
   let eye = cameras.judge;
   let picture = { width: 1, height: 1 };

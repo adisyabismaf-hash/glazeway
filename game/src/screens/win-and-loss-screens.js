@@ -1,7 +1,7 @@
 // How the match ended. A win shows its GLAZE MAP from above; a loss shows the TURNING POINT from the drone, and what to try NEXT TIME.
 import { drawTheGlazeMap, makeTheGlazeMap } from '../art/glaze-map-artefact.js';
 import { writeOutlined } from '../hud/outlined-text.js';
-import { drawTheLineScore } from '../hud/scoreboard-end-hammer-score.js';
+import { drawScoreboard } from '../hud/scoreboard-end-hammer-score.js';
 import { tellTheMatch } from '../match/count-the-end.js';
 import { startNewMatch, TEAMS } from '../match/match-state.js';
 import { nextTime, tellTheTurn } from '../match/turning-point.js';
@@ -25,7 +25,7 @@ function drawTheWin(view, map) {
   writeOutlined(view, tellTheMatch(map), LEFT, 56, { size: 76, face: 'display', colour: TEAMS.red.words, name: 'result' });
   writeOutlined(view, 'GLAZE MAP', width - LEFT, 44, { size: 60, face: 'display', align: 'right', name: 'glaze map' });
   writeOutlined(view, `${map.glaze.lanes.length + map.others.length} BRUSH TRAILS IN ${map.end} ENDS`, width - LEFT, 90, { ...right, size: 21, name: 'brush trails' });
-  drawTheLineScore(view, map, { x: LEFT, y: height - 94 });
+  drawScoreboard(view, { match: map }, { left: LEFT, top: height - 106, size: 0.5, over: true });
 }
 
 function drawTheLoss(view, map) {
@@ -36,7 +36,7 @@ function drawTheLoss(view, map) {
     writeOutlined(view, heading, LEFT, y, { size: 50, face: 'display', name: heading });
     lines.forEach((line, row) => writeOutlined(view, line, LEFT, y + 42 + row * 32, { size: 27, colour: row ? QUIET : '#ffe08a', name: line }));
   });
-  drawTheLineScore(view, map, { x: LEFT, y: 500 });
+  drawScoreboard(view, { match: map }, { left: LEFT, top: 488, size: 0.55, over: true });
 }
 
 function createResultScreen(again, camera, drawTheWords, placeOf) {

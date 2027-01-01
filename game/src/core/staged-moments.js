@@ -51,7 +51,7 @@ function houseOfSixteen(match) {
     stone('red', 0.55, -0.62, 0.4), stone('gold', -1.55, 1.05, 2.2), stone('red', -3.35, 2.75, 1.1), stone('gold', 2.55, 2.15, -0.7),
     stone('gold', -3.9, -2.15, 0.2), stone('red', 3.05, -3.25, 2.7), stone('gold', 4.55, 0.35, 1.6), stone('red', -8.1, -1.05, -0.4),
     stone('gold', -10.9, 1.75, 0.9), stone('red', 1.15, 4.85, -1.3),
-    stone('red', 7.55, -6.7, 0), stone('red', 7.55, -5.55, 0), stone('gold', 7.55, 6.7, 0), stone('gold', 7.55, 5.55, 0), stone('gold', 7.55, 4.4, 0),
+    stone('red', 7.55, -6.7, 0), stone('red', 7.55, -5.2, 0), stone('gold', 7.55, 6.7, 0), stone('gold', 7.55, 5.2, 0), stone('gold', 7.55, 3.7, 0),
     throwOne(match, RIDER, -15.5),
   ];
   match.thrown = match.stones.at(-1);

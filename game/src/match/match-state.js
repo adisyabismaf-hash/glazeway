@@ -2,7 +2,7 @@
 import { createGlazeGrid } from '../sweep/glaze-grid-half-foot.js';
 import { MID_NOTCH } from '../delivery/weight-names.js';
 
-export const ENDS_IN_A_MATCH = 8;
+const ENDS_IN_A_MATCH = 8;
 export const STONES_EACH = 8;
 
 /** stone is the handle, jacket, trim and piping the clothes, words the lettering on the HUD. */

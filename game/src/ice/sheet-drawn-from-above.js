@@ -5,7 +5,7 @@ import { SHEET, TEE_TO_TEE } from './sheet-measurements.js';
 import { houseShader, houseUniforms } from './house-rings-under-the-ice.js';
 import { lineShader, lineUniforms } from './hog-tee-and-back-lines.js';
 
-/** How much of the pebble's lean the polish and the mirrored lamps follow; with all of it every droplet would sparkle on its own. */
+/** How much of the pebble's lean the polish and the mirrored lamps follow. */
 const PEBBLE_IN_GLINTS = 0.66;
 const PEBBLE_IN_REFLECTIONS = 0.42;
 /** The paint lies this many feet under the surface, so it shifts a little as the drone moves. */

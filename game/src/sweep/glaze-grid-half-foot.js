@@ -12,7 +12,7 @@ export const LANE_HALF_WIDTH = 1;
 export const BRUSHES_AHEAD = [1.05, 2.2];
 /** Strokes of a brush in a second on the ice, where time runs twice as fast as on the clock. */
 const STROKES = 1.7;
-/** Cells up to this many feet beside a lane learn how far off its edge is, so that it can be drawn sharp between two cells. */
+/** Cells up to this many feet beside a lane learn how far off its edge is, so that it is drawn sharp. */
 const BESIDE = 1;
 
 const within = (cell, cells) => Math.max(0, Math.min(cells - 1, Math.floor(cell)));
@@ -53,7 +53,7 @@ function polishAcross({ cells, edges }, column, middle, strokes, { id, kind, hal
   }
 }
 
-/** The same lanes on a fresh sheet, this many feet wide to each side and the last one on top, each whole from its first stroke to its last. */
+/** The same lanes on a fresh sheet, this many feet wide to each side and the last one on top, each whole. */
 export function layAgain(lanes, half) {
   const glaze = createGlazeGrid();
   glaze.lanes = lanes.map((lane, i) => ({ ...lane, id: i + 1, half }));

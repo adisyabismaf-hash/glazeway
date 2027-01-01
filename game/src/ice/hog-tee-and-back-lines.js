@@ -3,7 +3,7 @@ import { Color } from 'three';
 import { LINES } from './sheet-measurements.js';
 
 const LINE_COLOURS = { hog: '#1b3f86', thin: '#26405f' };
-/** Half widths in feet. The hog line is four inches wide; the thin lines are drawn a little bolder than the rules ask, to be seen. */
+/** Half widths in feet. The hog line is four inches wide; the thin lines are drawn a little bolder than the rules ask. */
 const HALF = { hog: 0.17, thin: 0.035 };
 
 export function lineUniforms() {

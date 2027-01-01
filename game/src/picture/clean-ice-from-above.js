@@ -1,11 +1,11 @@
 // The look of the pictures in screenshots/: a camera straight above the house, bright white ice at dusk, stones drawn twice
 // as large with a dark rim, and the sweepers a step farther ahead to make room for them. Where a stone lies is never changed.
 import {
-  AdditiveBlending, CircleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PlaneGeometry, ShaderMaterial,
+  AdditiveBlending, Color, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, OrthographicCamera, PlaneGeometry, ShaderMaterial,
 } from 'three';
 import { markTheLine } from '../delivery/aim-and-choose-the-turn.js';
 import { layTheSheet } from '../ice/sheet-drawn-from-above.js';
-import { LINES, RINGS, SHEET, STONE } from '../ice/sheet-measurements.js';
+import { LINES, RINGS, SHEET } from '../ice/sheet-measurements.js';
 import { setOutTheStones } from '../stones/stones-from-both-teams.js';
 import { layTheBrushTrail } from '../sweep/brush-trail-lays-a-glaze-lane.js';
 import { showTheSweepScrub } from '../sweep/sweep-scrub-feel.js';
@@ -16,7 +16,6 @@ const UNITS = 32;
 /** What lies in the middle of the picture, in feet: the left edge is at -31, and the sheet sits a little low, under the line score. */
 const MIDDLE = { x: -11, y: -0.75 };
 export const TWICE = 2;
-const RIM = 0.15;
 const A_STEP_AHEAD = 0.95;
 
 export function createPictureCamera() {
@@ -121,33 +120,15 @@ function lightTheSnow({ scene, lamps }) {
   return { update() { sky.intensity = BLUE_HOUR; } };
 }
 
-/** The game's own stones, twice the size and with a wider cap, each on a dark disc that shows as its rim. */
-function setOutLargeStones(site) {
-  const stones = setOutTheStones({
-    ...site,
-    makeTheStone(startSewing) {
-      const { granite, handle } = site.makeTheStone(startSewing);
-      granite.shape.scale(TWICE, TWICE, TWICE);
-      handle.shape.scale(TWICE * 1.32, TWICE, TWICE * 1.32);
-      keepItsColour(granite.material, 0.55);
-      keepItsColour(handle.material, 0.62);
-      return { granite, handle };
-    },
-  });
-  const rims = new InstancedMesh(new CircleGeometry(STONE.radius * TWICE + RIM, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#04101f' }), 16);
-  rims.frustumCulled = false;
-  site.scene.add(rims);
-  const place = new Matrix4();
-  return {
-    update(game, ...more) {
-      stones.update(game, ...more);
-      const { stones: lying } = game.match;
-      rims.count = lying.length;
-      lying.forEach(({ x, y }, i) => rims.setMatrixAt(i, place.makeTranslation(x, 0.04, y)));
-      rims.instanceMatrix.needsUpdate = true;
-    },
-  };
-}
+const setOutBrightStones = (site) => setOutTheStones({
+  ...site,
+  makeTheStone(startSewing) {
+    const { granite, handle } = site.makeTheStone(startSewing);
+    keepItsColour(granite.material, 0.55);
+    keepItsColour(handle.material, 0.62);
+    return { granite, handle };
+  },
+});
 
 function sendThemAStepAhead(site) {
   const sweepers = sendInTheSweepers(site);
@@ -159,7 +140,7 @@ function sendThemAStepAhead(site) {
   };
 }
 
-const INSTEAD = new Map([[layTheSheet, layWhiteIce], [setOutTheStones, setOutLargeStones], [sendInTheSweepers, sendThemAStepAhead]]);
+const INSTEAD = new Map([[layTheSheet, layWhiteIce], [setOutTheStones, setOutBrightStones], [sendInTheSweepers, sendThemAStepAhead]]);
 /** These lines and lanes are drawn by picture/paths-on-the-ice.js in the pictures. */
 const LEFT_OUT = [markTheLine, layTheBrushTrail, showTheSweepScrub];
 

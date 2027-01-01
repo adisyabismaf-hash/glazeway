@@ -1,4 +1,4 @@
-// The first screen: the name, the promise, what is in the game and how it is played, beside a stone that is swept home again and again.
+// The first screen: the name, the promise, what is in the game and how it is played, beside a stone that is swept home.
 import { stageAMoment } from '../core/staged-moments.js';
 import { writeOutlined } from '../hud/outlined-text.js';
 import { startNewMatch } from '../match/match-state.js';

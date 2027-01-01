@@ -1,4 +1,4 @@
-// Calls that touch a stone softly, or just reach it. on(stone, side) is a touch; side 0 is full, and 1 or -1 would just miss it.
+// Calls that touch a stone softly, or just reach it. on(stone, side) is a touch; side 0 is full, 1 or -1 a miss.
 const short = (stone) => stone && { x: stone.x - 1, y: stone.y };
 const past = (touch, feet) => touch && { ...touch, x: touch.hit.x + feet };
 

@@ -64,7 +64,7 @@ function worthOfTheEnd(match, team, points) {
   return { 0: 0.8, 1: 0.6 }[points] ?? points;
 }
 
-/** Before that: who lies shot, how close the stones are, which are covered, and guards where this team wants them. An open stone early in an end is soon hit. */
+/** Before that: who lies shot, how close the stones are, which are covered, and guards where this team wants them. */
 function worthOfTheLie(match, team) {
   const { stones, stonesLeft, hammer } = match;
   const counted = countTheEnd(stones);
@@ -82,7 +82,7 @@ function worthOfTheLie(match, team) {
   }, points * (0.8 - 0.6 * early));
 }
 
-/** Every call that this ice allows, with either turn: { name, family, weight, spot, aim, road, reads, worth }, the best first. It pauses for breath as it goes. */
+/** Every call that this ice allows, with either turn: { name, family, weight, spot, aim, road, reads, worth }, the best first. */
 export function* planTheCalls(match, team) {
   const ice = readTheIce(match, team);
   const habit = team === 'gold' ? readTheSweeper(match) : null;
