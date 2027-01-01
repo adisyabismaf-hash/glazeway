@@ -2,8 +2,8 @@
 import { Color } from 'three';
 import { RINGS } from './sheet-measurements.js';
 
-/** Cold colours, so that a red or a gold stone stands out on every ring. */
-const RING_COLOURS = { twelveFoot: '#1f55a8', eightFoot: '#f2f8fb', fourFoot: '#17706a', button: '#ffffff' };
+/** The dark rim of a stone parts it from a ring of its own colour. */
+const RING_COLOURS = { twelveFoot: '#0f4fc0', eightFoot: '#f2f8fb', fourFoot: '#b50d18', button: '#ffffff' };
 
 export function houseUniforms() {
   return { ringColours: { value: Object.values(RING_COLOURS).map((colour) => new Color(colour)) } };

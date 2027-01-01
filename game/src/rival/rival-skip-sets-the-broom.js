@@ -11,7 +11,7 @@ const WAYS = [0, 0.8, -0.8, 1.5, -1.5];
 const ASIDE = WAYS.slice(3);
 const BODY = 2.6;
 
-/** Where the broom is and where the middle of the skip: on the side with the most room, so that no stone is hidden. null: off the ice. */
+/** Where the broom is and where the middle of the skip: on the side with the most room. null: off the ice. */
 export function whereTheSkipStands({ stage, call, thrown, aim, plan, stones }) {
   const live = stones.find((stone) => stone.live);
   const isToCome = (stage === 'call' && call) || (live?.team === 'gold' && thrown === live && live.x < STEPS_BACK_AT);

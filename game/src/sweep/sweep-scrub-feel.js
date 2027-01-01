@@ -1,4 +1,4 @@
-// What holding SPACE does to the way ahead: the swept line beside the one the stone takes if you let it curl, both ends named.
+// What holding SPACE does to the way ahead: the swept line beside the one it takes if you let it curl, both ends named.
 import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial } from 'three';
 import { isInSight } from '../hud/hud-budget.js';
 import { writeBeside } from '../hud/outlined-text.js';

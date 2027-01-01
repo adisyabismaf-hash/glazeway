@@ -29,7 +29,7 @@ export function readTheIce({ stones, glaze }, team) {
   };
 }
 
-/** The best call for you, and the best of two other families: a take-out and a draw are both on offer whenever both can be played. */
+/** The best call for you, and the best of two other families: a take-out and a draw whenever both can be played. */
 export function offerThreeCalls(calls) {
   const best = calls.filter((call, i) => calls.findIndex(({ family }) => family === call.family) === i);
   return best.slice(0, 3);

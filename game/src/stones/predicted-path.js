@@ -18,7 +18,7 @@ export function predictPath(match, stone, swept = false) {
   return [...path, { x: ghost.x, y: ghost.y }];
 }
 
-/** The two ways on from here, left to curl or swept from now on, and how far the swept one ends up from the stone as it was thrown, in feet. */
+/** The two ways on from here, left to curl or swept from now on, and how far, in feet, the swept one ends up from the stone as thrown. */
 export function predictBothWays(match, stone) {
   const [curl, sweep] = [predictPath(match, stone), predictPath(match, stone, true)];
   const thrown = stone.asThrown ?? curl;

@@ -1,4 +1,4 @@
-// How the match ended. A win shows its GLAZE MAP from above; a loss shows the TURNING POINT from the drone, and what to try NEXT TIME.
+// How the match ended. A win shows its GLAZE MAP from above; a loss the TURNING POINT from the drone, and NEXT TIME.
 import { drawTheGlazeMap, makeTheGlazeMap } from '../art/glaze-map-artefact.js';
 import { writeOutlined } from '../hud/outlined-text.js';
 import { drawScoreboard } from '../hud/scoreboard-end-hammer-score.js';

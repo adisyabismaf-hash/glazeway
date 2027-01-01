@@ -12,7 +12,7 @@ export function countTheEnd(stones) {
   return { team, points: counting.length, counting };
 }
 
-/** A steal is a score without the hammer. lane is the one that a stone which counts rode to its place, or else the one swept for it. */
+/** A steal is a score without the hammer. lane is the one that a counting stone rode to its place, or else the one swept for it. */
 export function resultOf(match) {
   const { team, points, counting } = countTheEnd(match.stones);
   const lane = counting.find(({ rode }) => rode)?.rode ?? counting.find((stone) => stone.lane)?.lane ?? null;

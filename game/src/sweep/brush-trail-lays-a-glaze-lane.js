@@ -1,4 +1,4 @@
-// The brush trail on the ice, and the glaze lane it turns into: clear polish behind red's brushes, black ice behind gold's.
+// The brush trail, and the glaze lane it turns into: clear polish behind red's brushes, black ice behind gold's.
 // Both are drawn from the two tables of sweep/glaze-grid-half-foot.js, so what you see is what a stone rides on. How polished ice
 // looks is in picture/clear-and-black-ice.js.
 import { ClampToEdgeWrapping, DataTexture, FloatType, LinearFilter, RGBAFormat } from 'three';

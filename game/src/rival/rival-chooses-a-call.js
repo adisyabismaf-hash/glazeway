@@ -1,4 +1,4 @@
-// Tries the calls on the ice as it is and picks the best. Your own skip thinks the same way, for the three calls you are offered.
+// Tries the calls on the ice as it is and picks the best. Your own skip thinks the same way, for your three calls.
 import { readTheIce, SHOT_CALLS } from '../calls/forty-eight-shot-calls.js';
 import { isMade } from '../calls/judge-the-shot.js';
 import { randomFrom } from '../core/random-from-a-seed.js';

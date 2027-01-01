@@ -94,7 +94,7 @@ function tagTheLane(view, game, lane, { rider = null, isNext = false, mostSpots 
 
 const stoneOnItsWay = ({ match }) => match.stones.find(({ live }) => live);
 
-/** The lane that the stone rides now, or that gold has called for its next one. This tag starts the frame, so it must be written before the others. */
+/** The lane that the stone rides now, or that gold has called for its next one. This tag is written before the others. */
 export function tagTheLaneRidden(view, game) {
   said = { ends: new Set(), road: false };
   const stone = stoneOnItsWay(game);

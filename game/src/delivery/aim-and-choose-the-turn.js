@@ -21,10 +21,16 @@ export function chooseTheTurn({ aim }, code) {
 
 const flat = (shape) => shape.rotateX(-Math.PI / 2);
 
+/** Its dark edge shows it on the red ring too. */
+function ringOf(inner, outer, paint) {
+  const ring = (more, colour) => new Mesh(flat(new RingGeometry(inner - more, outer + more, 40)), colour);
+  return ring(0, paint).add(ring(0.06, new MeshBasicMaterial({ color: '#04101f' })).translateY(-0.01));
+}
+
 /** A row of dots along a path, and at its end a ring as wide as the stone that would stop there. */
 function dottedLine(scene, { dot, ring, paint }) {
   const dots = new InstancedMesh(flat(new CircleGeometry(dot, 12)), paint, MOST_DOTS);
-  const stop = new Mesh(flat(new RingGeometry(STONE.radius - ring, STONE.radius, 40)), paint);
+  const stop = ringOf(STONE.radius - ring, STONE.radius, paint);
   const place = new Matrix4();
   dots.frustumCulled = false;
   stop.renderOrder = 2;
@@ -41,13 +47,13 @@ function dottedLine(scene, { dot, ring, paint }) {
 
 /**
  * The line of the stone if nobody sweeps it from here on, and a small ring at the broom while you aim. Once a stone has
- * been swept, the line it was thrown on stays on the ice in dark dots, and you see the stone bend away from it.
+ * been swept, the line it was thrown on stays on the ice in dark dots.
  */
 export function markTheLine({ scene }) {
   const paint = new MeshBasicMaterial({ transparent: true, depthWrite: false });
   const drawTheCurl = dottedLine(scene, { dot: 0.1, ring: 0.14, paint });
   const drawAsThrown = dottedLine(scene, { dot: 0.2, ring: 0.18, paint: new MeshBasicMaterial({ color: '#0d2038', transparent: true, opacity: 0.85, depthWrite: false }) });
-  const broom = new Mesh(flat(new RingGeometry(0.12, 0.24, 24)), paint);
+  const broom = ringOf(0.12, 0.24, paint);
   scene.add(broom);
 
   return {

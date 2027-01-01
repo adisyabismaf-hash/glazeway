@@ -11,7 +11,7 @@ import { weightAt } from './weight-names.js';
 const HACK = -TEE_TO_TEE - LINES.hack;
 const LET_GO = -TEE_TO_TEE - LINES.hog - 1;
 
-/** The stone as it leaves the hand; the path shown while you aim starts from it too. Gold throws to the foot, you by the notch. */
+/** The stone as it leaves the hand, also for the path shown while you aim. Gold throws to the foot, you by the notch. */
 export function stoneInHand(match) {
   const { broom, turn, notch, stops = weightAt(notch).stops } = match.aim;
   const speed = speedToRun(stops - LET_GO, sheetOf(match).friction);

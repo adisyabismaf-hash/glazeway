@@ -20,7 +20,7 @@ export function startNewMatch(rinkIndex) {
     /** One { team, points } for each end played; a blank end has team null. */
     endResults: [],
     stonesLeft: { red: STONES_EACH, gold: STONES_EACH },
-    /** Stones lying on the ice or sliding: { team, x, y, vx, vy, turn, angle, live }, x and y in feet as in ice/sheet-measurements.js. */
+    /** Stones lying on the ice or sliding: { team, x, y, vx, vy, turn, angle, live }, x and y in feet. */
     stones: [],
     sweeping: false,
     /** Where the match is, as in match/match-of-eight-ends.js, and for how many seconds. */

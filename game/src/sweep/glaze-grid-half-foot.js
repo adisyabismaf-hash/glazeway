@@ -24,7 +24,7 @@ export function createGlazeGrid() {
   return {
     /** Four numbers a cell: kind (0 or less is plain ice, less beside a lane), strength 1 to 0, loose frost 1 to 0, and lane, counted from 1. */
     cells: new Float32Array(ALONG * ACROSS * 4),
-    /** Four more: feet to the edge of the clear glaze and of the black (below 0 is inside), the middle of the lane, strokes swept. */
+    /** Four more: feet to the edge of the clear glaze and of the black (below 0 is inside), middle of the lane, strokes. */
     edges: new Float32Array(ALONG * ACROSS * 4).fill(BESIDE),
     /** One for each stone that was swept: { id, end, team, kind, strokes, path }. */
     lanes: [],

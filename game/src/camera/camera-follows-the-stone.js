@@ -1,4 +1,4 @@
-// The drone: hangs behind the moving stone, drifts after it, closes in as the stone slows and leans a little into the curl.
+// The drone: hangs behind the moving stone, drifts after it, closes in as it slows and leans into the curl.
 import { PerspectiveCamera } from 'three';
 import { LINES } from '../ice/sheet-measurements.js';
 

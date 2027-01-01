@@ -15,7 +15,7 @@ export function startHudFrame(newStage) {
   keptClear = [];
 }
 
-/** Words that look for a place of their own will not stand in the box round these spots: something is there that must be seen. */
+/** Words that look for a place of their own will not stand in the box round these spots, which must be seen. */
 export function keepClear(spots) {
   if (spots.includes(null)) return;
   const [left, top] = ['x', 'y'].map((way) => Math.min(...spots.map((spot) => spot[way])));

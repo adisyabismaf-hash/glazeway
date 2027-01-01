@@ -101,7 +101,7 @@ export function thinkItOver(match) {
   do playOn(match, 0, { isSweeping: match.sweeping }); while (match.thinking);
 }
 
-/** ENTER: throws your stone at the marker's weight, hurries the gold skip, or opens the next end. True once the match is over. */
+/** ENTER: throws your stone, hurries the gold skip, or opens the next end. True once the match is over. */
 export function goAhead(match) {
   if (match.stage === 'aim') {
     const mark = markAt(match);
