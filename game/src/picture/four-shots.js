@@ -63,9 +63,9 @@ const untilX = (path, x) => [...path.filter((spot) => spot.x < x), { x, y: yOn(p
 const trailOf = (thrown) => [...inSight(thrown.lane.path).filter(({ x }) => x < thrown.x - 0.3), { x: thrown.x, y: thrown.y }];
 const big = STONE.radius * TWICE;
 
-/** 1: red's last stone of the last end. Left alone it would have run onto the guard; swept, it holds its line past it to the button. */
+/** 1: red's last stone of end 7, the end before picture 4. Left alone it would have run onto the guard; swept, it holds its line past it to the button. */
 function cover(draw) {
-  const match = endOf(8, { red: 0, gold: 1 }, [[0, null]], [
+  const match = endOf(7, { red: 0, gold: 1 }, [], [
     stone('red', 1.9, 3.3, 2.2), stone('gold', -2.3, 3.6, 1.1), stone('red', -3.4, -2.9, -0.7), stone('gold', 2.0, -3.0, 0.2), stone('gold', 4.9, 0.9, 1.6), stone('red', -9.4, -5.3, 0.9),
   ], { sweeping: true });
   const thrown = throwOne(match, { ...RED, stops: -7.1, broom: -3.6, turn: 1, from: -93, to: 99 }, -19.5);
